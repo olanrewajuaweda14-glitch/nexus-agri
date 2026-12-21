@@ -30,11 +30,47 @@ Crops: maize, rice, sorghum, soybean, cowpea, tomato, cassava — early, medium 
 
 The farm's name and the farmer's name go on the menu's farm card. On a computer the menu is a sidebar; on a phone it is a bottom bar (Home, Crops, Animals, Money) and a menu for the rest. The type is [Andika](https://software.sil.org/andika/), SIL's typeface for new readers, which draws every Hausa, Yorùbá and Igbo letter.
 
+## Agromoni: the shared network
+
+Agromoni connects the farm to everyone it deals with. Farmers open it from the menu; everyone else opens `/#agromoni` and lands straight in it on later visits.
+
+| Member | What they do here |
+|---|---|
+| **Farmer** | Sells produce, answers buyers' requests, orders inputs, books transport and storage, applies for loans and programmes, raises money for a project. A finished sale goes into the record book, and inputs into the store, in one tap. |
+| **Produce buyer** | Orders from farmers, at the listed price or an offer of their own, or posts what they need. |
+| **Input supplier** | Lists seed, fertilizer, chemicals, feed and tools, and answers orders. |
+| **Transport provider** | Lists vehicles, quotes, and marks pick-up and delivery. A pick-up moves the order to "On the way". |
+| **Storage provider** | Lists stores and quotes by the job. Bookings can never add up to more than the store holds on any day. |
+| **Financial institution** | Publishes loans, sees applications (with farm records only if the farmer ticked to share them), makes offers, records payouts and repayments. |
+| **Investor** | Pledges to farm projects an administrator has checked, and follows their news. |
+| **Government agency** | Publishes subsidies, training, grants and notices by state, decides on applications, and sees totals by state with no names. |
+| **Administrator** | Approves members and projects, takes down listings, suspends accounts, resets passwords. Every decision is logged. |
+
+The AI advisory part is the advisor (**Ask**) and the weekly plan described above.
+
+What it does not do:
+
+- **It never holds or moves money.** People pay each other through their own bank, and the person who is owed marks the payment as received. Pledges and loan offers are records, not payments.
+- **Phone numbers are not checked by SMS.** Suppliers, transport, storage, lenders, investors and agencies cannot post until an administrator approves them; farmers and buyers can start at once.
+- **Phone numbers stay private** until two people agree a deal, or one applies or pledges to the other.
+- **Raising money from the public and lending are regulated in Nigeria** (SEC crowdfunding rules, CBN and state lending rules, the Nigeria Data Protection Act). Get legal advice before opening Investment or Loans to real members.
+
+### Turning it on
+
+`npm run dev` works straight away with a local database in `.data/` and a demo account for each role. For a hosted server:
+
+1. Create a Postgres database (Neon, Supabase, Vercel Postgres, or your own) and set `DATABASE_URL`. Tables are created on first use. Demo accounts never exist there.
+2. Set `ADMIN_SETUP_CODE` to a long random value and redeploy. Join at `/#agromoni` as **Administrator** with that code, then remove the variable.
+
+Without `DATABASE_URL` a hosted server shows Agromoni as switched off, and the farm app works as before.
+
+How it is built: one endpoint, `POST /api/network { action, data }`, so Express and Vercel stay identical. Every action declares its input (Zod), the roles allowed and whether an approved account is needed (`server/net/index.ts` checks all three), and runs in one transaction with the rows it changes locked. The steps each deal can take are in `src/lib/net/shared.ts`, used by the server to refuse and by the screens to show buttons. Passwords are hashed with scrypt; sessions are HttpOnly cookies.
+
 ## What it deliberately does not do
 
 - **No invented data.** If a source is down the screen says so and shows the last saved copy with its age. With no forecast at all, calendar jobs still appear, with plain field checks in place of weather timing. There is no "simulated" AI fallback: if the Claude API key isn't configured, the advisor says it is off and everything else keeps working.
 - **No fake satellite or market feeds.** There is no free, keyless NDVI feed, so the app shows none. Market prices are WFP's monitored-market figures, shown with the market and month they come from; where there are none, prices are entered by the user.
-- **No accounts.** Farms, ticks and budgets live in the browser's storage on the device. A backup file moves them to a new phone.
+- **No account needed to plan the farm.** Farms, ticks and budgets live in the browser's storage on the device, and a backup file moves them to a new phone. Only Agromoni, the shared network, has accounts, and nothing from the farm goes there unless the farmer posts or shares it.
 - **No unchecked translation.** Claude translates only the plan's text. The app compares the figures in every translated job with the English and keeps the English for any job where a number changed.
 - **No double counting.** A store purchase whose cost was filed in a record book or a flock's money is not counted again as a store cost; one filed nowhere else counts as a whole-farm cost.
 - **No guessed medicine data.** Withdrawal periods differ by product, so the farmer copies them from the label and the app counts the days. Vaccination timings that differ between products and vets are labelled as such.
@@ -82,6 +118,7 @@ server.ts            Express server (local dev, Node hosts)
 api/[route].ts       Vercel serverless function
 server/handlers.ts   All /api routes: weather, climate, soil, place, prices, ask, diagnose, translate, health
 server/sources.ts    Upstream fetch, trim (~15 KB weather bundle), cache per location
+server/net/          Agromoni: database, accounts, market, services, finance, invest, programmes, admin, demo data
 server/ai.ts         Claude prompts with Zod-validated structured output; no made-up fallback answers
 src/Shell.tsx        Navigation: sidebar on a computer, bottom bar and menu on a phone, the alerts bell
 src/lib/crops.ts     Crop knowledge base
@@ -90,6 +127,8 @@ src/lib/engine/      stage, water, spray, soil, plan, economics
 src/lib/             agenda (tasks and alerts), stock (the store), tasks, hub (farm-wide records),
                      ledger (whole-farm money), report and reportImage (the week, as text and a picture),
                      seasons, calendar (iCalendar), backup, translate (figure check), records
+src/lib/net/         Agromoni in the browser: shared rules, session and data hooks
+src/screens/network/ Agromoni's screens
 src/screens/         Home, Tasks, Today (Plan), Weather, Field, Animals, Health, Stock (Store),
                      Money, Ask, Alerts, FarmForm, Backup, Welcome
 tests/               Vitest suites and weather fixtures

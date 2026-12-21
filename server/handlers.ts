@@ -11,6 +11,7 @@ import { getClimate, getPriceRows, getSoil, getWeather, reverseGeocode, Upstream
 import { summarizePrices } from '../src/lib/data/prices.js';
 import { CROPS } from '../src/lib/crops.js';
 import type { CropId } from '../src/lib/types.js';
+import { handleNetwork, readSession } from './net/index.js';
 import { ai, AiFailed, AiUnavailable, ask, diagnose, LANGUAGES, MODEL, translatePlan } from './ai.js';
 
 export interface ApiRequest {
@@ -19,6 +20,10 @@ export interface ApiRequest {
   query: Record<string, unknown>;
   body: unknown;
   ip: string;
+  /** The Cookie header, for signed-in Agromoni requests. */
+  cookie?: string;
+  /** True over HTTPS: session cookies are then marked Secure. */
+  secure?: boolean;
 }
 
 export interface ApiResponse {
@@ -32,7 +37,7 @@ export interface ApiResponse {
 // Per-instance memory. On serverless this resets with each cold start, so it
 // blunts bursts rather than enforcing a hard quota.
 const hits = new Map<string, { n: number; reset: number }>();
-const LIMITS: Record<string, number> = { weather: 60, climate: 30, soil: 20, place: 20, prices: 30, ask: 20, diagnose: 10, translate: 10 };
+const LIMITS: Record<string, number> = { weather: 60, climate: 30, soil: 20, place: 20, prices: 30, ask: 20, diagnose: 10, translate: 10, 'network-member': 300, 'network-ip': 3000, 'network-login': 60 };
 
 function rateLimited(route: string, ip: string): ApiResponse | null {
   const max = LIMITS[route];
@@ -101,6 +106,19 @@ const GET: Record<string, Handler> = {
 };
 
 const POST: Record<string, Handler> = {
+  network: async ({ body, cookie, secure, ip }) => {
+    // Joining and signing in are the actions worth guessing at, so they have their own, tighter limit.
+    const name = (body as { action?: unknown } | null)?.action;
+    // Phone networks put many farmers behind one address, so signed-in members are counted one by one.
+    const session = readSession(cookie);
+    const busy = rateLimited('network-ip', ip) ?? rateLimited('network-member', session ? `${ip}|${session}` : ip);
+    if (busy) return busy;
+    if (name === 'me.signIn' || name === 'me.join') {
+      const limited = rateLimited('network-login', ip);
+      if (limited) return limited;
+    }
+    return handleNetwork(body, cookie, !!secure);
+  },
   ask: async ({ body }) => {
     const { question, language = 'en', context = {}, history = [] } = (body ?? {}) as any;
     if (typeof question !== 'string' || !question.trim()) return bad('question_required');

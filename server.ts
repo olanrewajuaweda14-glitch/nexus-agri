@@ -17,7 +17,7 @@ app.use(compression());
 app.use(express.json({ limit: '8mb' }));
 
 app.all('/api/:route', async (req, res) => {
-  const r = await handleApi({ route: req.params.route, method: req.method, query: req.query as Record<string, unknown>, body: req.body, ip: req.ip ?? 'unknown' });
+  const r = await handleApi({ route: req.params.route, method: req.method, query: req.query as Record<string, unknown>, body: req.body, ip: req.ip ?? 'unknown', cookie: req.headers.cookie, secure: req.secure });
   if (r.headers) res.set(r.headers);
   res.status(r.status).json(r.body);
 });

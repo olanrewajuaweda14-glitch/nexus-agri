@@ -1,7 +1,8 @@
 import { createContext, useContext } from 'react';
+import type { NetView } from './net/shared';
 
 /** Every screen in the app. "today", "weather" and "field" are the crop screens for the chosen field. */
-export type Tab = 'home' | 'tasks' | 'today' | 'weather' | 'field' | 'animals' | 'health' | 'store' | 'money' | 'ask' | 'alerts';
+export type Tab = 'home' | 'tasks' | 'today' | 'weather' | 'field' | 'animals' | 'health' | 'store' | 'money' | 'ask' | 'alerts' | 'network';
 export type MoneyView = 'farm' | 'budget' | 'shop' | 'records' | 'store';
 /** What the Record sheet can open straight to. */
 export type RecordKind = 'eggs' | 'loss' | 'spent' | 'received' | 'rain' | 'water' | 'store' | 'job';
@@ -22,6 +23,8 @@ export interface Intent {
   addGroup?: boolean;
   /** Store: open this item. */
   itemId?: string;
+  /** Agromoni: open this part of the network. */
+  net?: NetView;
   /** Tasks: open the new-task form. */
   addTask?: boolean;
 }

@@ -28,7 +28,8 @@ export default defineConfig({
   ],
   webServer: {
     command: 'npx tsx server.ts',
-    env: { PORT: '3123', ANTHROPIC_API_KEY: '' },
+    // Agromoni runs for real against an empty in-memory database with the demo members in it.
+    env: { PORT: '3123', ANTHROPIC_API_KEY: '', DATABASE_URL: '', NETWORK_DB: 'memory' },
     url: 'http://localhost:3123/api/health',
     reuseExistingServer: true,
     timeout: 60_000,

@@ -1,4 +1,4 @@
-import { CloudRain, Egg, Plus, Sprout, Warehouse } from 'lucide-react';
+import { ArrowRight, CloudRain, Egg, Handshake, Plus, Sprout, Warehouse } from 'lucide-react';
 import { Logo } from '../components/Logo';
 import { CropGlyph } from '../components/CropGlyph';
 import { CROPS } from '../lib/crops';
@@ -15,11 +15,11 @@ const SEASON = [
 const POINTS = [
   { I: Sprout, t: 'Crop jobs on the right day', d: 'Fertilizer when the soil is moist and no storm is coming, sprays in a calm window, water before the crop is stressed. With the bag count for your field.' },
   { I: Egg, t: 'Animal health on time', d: 'Vaccinations and deworming worked out from each flock or herd’s age, eggs and losses tracked, and a warning when production drops or heat is coming.' },
-  { I: Warehouse, t: 'The store and the money', d: 'What is in stock, what to buy, what was spent and sold. Everything stays on your phone, with a backup you can send to WhatsApp.' },
+  { I: Warehouse, t: 'The store and the money', d: 'What is in stock, what to buy, what was spent and sold. Your farm records stay on your phone, with a backup you can send to WhatsApp.' },
   { I: CloudRain, t: 'Works on a weak signal', d: 'Small downloads, the last forecast kept for when the network drops, and answers in Pidgin, Hausa, Yorùbá or Igbo.' },
 ];
 
-export function Welcome({ onStart, onAnimals, onSample, onBackup }: { onStart: () => void; onAnimals: () => void; onSample: () => void; onBackup: () => void }) {
+export function Welcome({ onNetwork, onStart, onAnimals, onSample, onBackup }: { onNetwork: () => void; onStart: () => void; onAnimals: () => void; onSample: () => void; onBackup: () => void }) {
   return (
     <div className="min-h-dvh">
       <section className="bg-forest text-forest-ink">
@@ -69,6 +69,14 @@ export function Welcome({ onStart, onAnimals, onSample, onBackup }: { onStart: (
           </ol>
         </figure>
 
+        <section className="mt-16 rounded-2xl bg-leaf-soft p-6 sm:p-8" aria-labelledby="agromoni-h">
+          <h2 id="agromoni-h" className="flex items-center gap-3 text-2xl font-bold"><Handshake className="h-7 w-7 text-leaf" aria-hidden /> Agromoni</h2>
+          <p className="mt-2 max-w-2xl text-lg text-ink-2">
+            Farmers, produce buyers, input suppliers, transport and storage providers, lenders, investors and government agencies in one place. Sell a harvest, buy inputs, book a truck or a store, apply for a loan or a programme, or back a farm project.
+          </p>
+          <button type="button" className="btn btn-primary press mt-5" onClick={onNetwork}>Join or sign in <ArrowRight className="h-4 w-4" aria-hidden /></button>
+        </section>
+
         <ul className="mt-16 grid gap-x-10 gap-y-8 sm:grid-cols-2">
           {POINTS.map(({ I, t, d }) => (
             <li key={t} className="flex gap-3.5">
@@ -84,7 +92,7 @@ export function Welcome({ onStart, onAnimals, onSample, onBackup }: { onStart: (
         </ul>
       </main>
       <footer className="mx-auto max-w-4xl border-t border-line px-5 py-5 text-sm leading-relaxed text-ink-3 sm:px-8">
-        Weather from Open-Meteo, soil from ISRIC SoilGrids, water maths from FAO Irrigation Paper 56. Crop timings follow Nigerian extension practice; animal schedules follow NVRI Vom and common Nigerian practice, and your vet's advice comes first. Your records stay on this device.
+        Weather from Open-Meteo, soil from ISRIC SoilGrids, water maths from FAO Irrigation Paper 56. Crop timings follow Nigerian extension practice; animal schedules follow NVRI Vom and common Nigerian practice, and your vet's advice comes first. Your farm records stay on this device unless you choose to share them on Agromoni.
       </footer>
     </div>
   );

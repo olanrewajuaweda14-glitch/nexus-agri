@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
-  Banknote, Bell, Check, ChevronDown, HardDriveDownload, Undo2, HeartPulse, House, ListChecks, Menu, MessageCircle, PawPrint, Pencil, Plus, RefreshCw, Sprout, Warehouse, WifiOff, X,
+  Banknote, Bell, Check, ChevronDown, Handshake, HardDriveDownload, Undo2, HeartPulse, House, ListChecks, Menu, MessageCircle, PawPrint, Pencil, Plus, RefreshCw, Sprout, Warehouse, WifiOff, X,
 } from 'lucide-react';
 import type { Farm } from './lib/types';
 import type { Insights } from './lib/useInsights';
@@ -28,11 +28,15 @@ import { Health } from './screens/Health';
 import { Stock } from './screens/Stock';
 import { Alerts } from './screens/Alerts';
 
+// Farmers who never open Agromoni never download it.
+const Network = lazy(() => import('./screens/network/Network').then((m) => ({ default: m.Network })));
+
 const HASH: Record<Tab, string> = {
-  home: '', tasks: 'tasks', today: 'plan', weather: 'weather', field: 'field', animals: 'animals', health: 'health', store: 'store', money: 'money', ask: 'ask', alerts: 'alerts',
+  home: '', tasks: 'tasks', today: 'plan', weather: 'weather', field: 'field', animals: 'animals', health: 'health', store: 'store', money: 'money', ask: 'ask', alerts: 'alerts', network: 'agromoni',
 };
 export const tabFromHash = (): Tab => {
-  const h = window.location.hash.slice(1);
+  // Agromoni keeps its own place after a slash: #agromoni/market.
+  const h = window.location.hash.slice(1).split('/')[0];
   return ((Object.entries(HASH) as [Tab, string][]).find(([, v]) => v === h && v)?.[0] ?? 'home') as Tab;
 };
 
@@ -45,11 +49,12 @@ const SECTIONS: Section[] = [
   { id: 'health', label: 'Health', Icon: HeartPulse },
   { id: 'store', label: 'Store', Icon: Warehouse },
   { id: 'money', label: 'Money', Icon: Banknote },
+  { id: 'network', label: 'Agromoni', Icon: Handshake },
   { id: 'ask', label: 'Ask the advisor', Icon: MessageCircle },
   { id: 'alerts', label: 'Alerts', Icon: Bell },
 ];
 const TITLES: Record<Tab, string> = {
-  home: 'Home', tasks: 'Tasks', today: 'Crops', weather: 'Crops', field: 'Crops', animals: 'Animals', health: 'Health', store: 'Store', money: 'Money', ask: 'Ask the advisor', alerts: 'Alerts',
+  home: 'Home', tasks: 'Tasks', today: 'Crops', weather: 'Crops', field: 'Crops', animals: 'Animals', health: 'Health', store: 'Store', money: 'Money', ask: 'Ask the advisor', alerts: 'Alerts', network: 'Agromoni',
 };
 const sectionOf = (t: Tab): Tab => (CROP_TABS.includes(t) ? 'today' : t);
 
@@ -114,9 +119,9 @@ export function Shell(p: ShellProps) {
       setIntent(next ?? null);
       if (t !== tab) {
         if (t === 'home') history.replaceState(null, '', window.location.pathname + window.location.search);
-        else history.pushState(null, '', `#${HASH[t]}`);
+        else history.pushState(null, '', `#${HASH[t]}${next?.net ? `/${next.net}` : ''}`);
         setTab(t);
-      }
+      } else if (t === 'network') history.replaceState(null, '', `#${HASH[t]}${next?.net ? `/${next.net}` : ''}`);
       setVisit((v) => v + 1);
       if (next?.scrollTo) {
         const id = next.scrollTo;
@@ -175,6 +180,8 @@ export function Shell(p: ShellProps) {
         return <Health agenda={agenda} farms={farms} done={done} toggleDone={p.toggleDone} />;
       case 'store':
         return <Stock farms={farms} openItem={intent?.itemId} />;
+      case 'network':
+        return <Suspense fallback={<div className="skeleton h-80" />}><Network farms={farms} /></Suspense>;
       case 'alerts':
         return <Alerts alerts={alerts} hidden={hiddenAlerts} />;
       case 'ask':

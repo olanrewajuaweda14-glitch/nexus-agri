@@ -9,9 +9,15 @@ import { naira } from '../../lib/format';
 import { load, save } from '../../lib/storage';
 import { NumberInput, Section, Stat } from '../../components/ui';
 import { useHub } from '../../lib/hub';
+import { useNav } from '../../lib/nav';
 import { addRecord } from '../../lib/records';
 import { balance, findByKey, newId, qtyText as stockQty, unitText, type StockItem, type UnitId } from '../../lib/stock';
 import { localToday } from '../../lib/dates';
+
+function NetworkLink({ children }: { children: string }) {
+  const nav = useNav();
+  return <button type="button" className="font-bold text-leaf hover:underline" onClick={() => nav.go('network', { net: 'market' })}>{children}</button>;
+}
 
 const pricesKey = (farm: Farm) => `na:prices:${farm.id}`;
 
@@ -61,6 +67,7 @@ export function ShoppingView({ farm, ins, onRecord }: { farm: Farm; ins: Insight
         <p className="max-w-xl text-[15px] text-ink-2">
           Worked out from the seed rate and fertilizer schedule for {crop.name.toLowerCase()} and the size of this field. Fertilizer is rounded up to whole 50 kg bags. Add the prices your dealer quotes to see the total.
         </p>
+        <NetworkLink>Find suppliers on Agromoni</NetworkLink>
       </header>
 
       <div className="card grid grid-cols-2 gap-x-6 gap-y-5 p-4 sm:grid-cols-3">

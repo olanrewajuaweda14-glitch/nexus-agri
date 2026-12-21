@@ -1,4 +1,4 @@
-import { CloudRain, MessageCircle, Plus, Sprout, Thermometer, Warehouse } from 'lucide-react';
+import { ArrowRight, CloudRain, Handshake, MessageCircle, Plus, Sprout, Thermometer, Warehouse } from 'lucide-react';
 import type { Farm } from '../lib/types';
 import type { Insights } from '../lib/useInsights';
 import type { AgendaItem, Alert } from '../lib/agenda';
@@ -126,6 +126,17 @@ export function Home({ farms, insights, agenda, alerts, done, toggleDone, onClea
           <span className="block text-lg font-bold">Ask the advisor</span>
           <span className="block text-forest-ink-2">A sick animal, a pest, a yellow leaf: ask in English, Pidgin, Hausa, Yorùbá or Igbo.</span>
         </span>
+      </button>
+
+      <button type="button" onClick={() => nav.go('network')} className="card flex w-full items-center gap-4 p-4 text-left press lift">
+        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-leaf-soft text-leaf">
+          <Handshake className="h-5 w-5" aria-hidden />
+        </span>
+        <span className="flex-1">
+          <span className="block text-lg font-bold">Agromoni</span>
+          <span className="block text-ink-2">Find buyers and inputs, book transport or storage, and apply for loans and programmes.</span>
+        </span>
+        <ArrowRight className="h-5 w-5 shrink-0 text-leaf" aria-hidden />
       </button>
 
       {hasSample && (

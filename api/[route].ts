@@ -4,7 +4,8 @@
  * build; this function adds the server half. Logic lives in server/handlers.ts.
  *
  * Set ANTHROPIC_API_KEY (and optionally ANTHROPIC_MODEL) in the Vercel project's
- * Environment Variables to turn on the AI advisor.
+ * Environment Variables to turn on the AI advisor, and DATABASE_URL (Postgres) to
+ * turn on the Agromoni network.
  */
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { handleApi } from '../server/handlers.js';
@@ -17,7 +18,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   const forwarded = req.headers['x-forwarded-for'];
   const ip = (Array.isArray(forwarded) ? forwarded[0] : forwarded)?.split(',')[0].trim() || req.socket.remoteAddress || 'unknown';
 
-  const r = await handleApi({ route, method: req.method ?? 'GET', query: req.query, body: req.body, ip });
+  const r = await handleApi({ route, method: req.method ?? 'GET', query: req.query, body: req.body, ip, cookie: req.headers.cookie, secure: true });
 
   res.statusCode = r.status;
   res.setHeader('Content-Type', 'application/json; charset=utf-8');

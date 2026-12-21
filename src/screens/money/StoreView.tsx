@@ -3,6 +3,7 @@ import type { Budget, Farm } from '../../lib/types';
 import { CROPS } from '../../lib/crops';
 import { sellOrStore, STORAGE_METHODS, type StorageMethod } from '../../lib/engine/store';
 import { naira } from '../../lib/format';
+import { useNav } from '../../lib/nav';
 import { load, save } from '../../lib/storage';
 import { NumberInput, Section } from '../../components/ui';
 import { CountUp } from '../../components/motion';
@@ -24,6 +25,7 @@ interface Inputs {
 }
 
 export function StoreView({ farm, budget, market }: { farm: Farm; budget: Budget; market: ReturnType<typeof useMarketPrice> }) {
+  const nav = useNav();
   const key = `na:store:${farm.id}:${seasonOf(farm)}`;
   const crop = CROPS[farm.crop];
   const perishable = farm.crop === 'tomato' || farm.crop === 'cassava';
@@ -82,6 +84,11 @@ export function StoreView({ farm, budget, market }: { farm: Farm; budget: Budget
           </p>
         )}
       </header>
+
+      <p className="flex flex-wrap gap-x-5 gap-y-1">
+        <button type="button" className="font-bold text-leaf hover:underline" onClick={() => nav.go('network', { net: 'market' })}>Find a buyer on Agromoni</button>
+        <button type="button" className="font-bold text-leaf hover:underline" onClick={() => nav.go('network', { net: 'services' })}>Find storage on Agromoni</button>
+      </p>
 
       <div className="card space-y-4 p-4" role="img" aria-label={`Sell now ${naira(r.sellNow)}; store ${v.months} months ${naira(r.storeNet)}`}>
         {[
