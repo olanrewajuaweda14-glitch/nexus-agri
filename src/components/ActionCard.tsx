@@ -8,6 +8,10 @@ import { addDays, localToday, relativeDay } from '../lib/dates';
 import { NumberInput } from './ui';
 import { Bug, CaretDown as ChevronDown, CloudRain, Drop as Droplets, Leaf, Shovel, Plant as Sprout, SprayBottle as SprayCan, Thermometer, Tractor, Grains as Wheat } from './icons';
 import type { ActionKind, PlanAction } from '../lib/types';
+import type { CropDef } from '../lib/crops';
+import { scoutWhat } from '../lib/scout';
+import { ScoutTally } from './ScoutTally';
+import { ListChecks } from './icons';
 import { SourceTag } from './ui';
 
 const ICON: Record<ActionKind, typeof Leaf> = {
@@ -54,7 +58,7 @@ const LOG: Partial<Record<ActionKind, { ask: string; category?: string; harvest?
   harvest: { ask: 'How many 100 kg bags did you harvest?', harvest: true },
 };
 
-export function ActionCard({ action, done, onToggle, defaultOpen = false, farm, offsetSec = 3600 }: { action: PlanAction; done: boolean; onToggle?: () => void; defaultOpen?: boolean; farm?: Farm; offsetSec?: number }) {
+export function ActionCard({ action, done, onToggle, defaultOpen = false, farm, crop, offsetSec = 3600 }: { action: PlanAction; done: boolean; onToggle?: () => void; defaultOpen?: boolean; farm?: Farm; crop?: CropDef; offsetSec?: number }) {
   const [open, setOpen] = useState(defaultOpen);
   const nav = useNav();
   const step = nextStep(action);
@@ -84,6 +88,10 @@ export function ActionCard({ action, done, onToggle, defaultOpen = false, farm, 
     setAmount(0);
   };
   const Icon = ICON[action.kind];
+  // Repeating jobs carry their week in the id (faw@4); the count belongs to the job itself.
+  const taskId = action.id.split('@')[0];
+  const countable = action.kind === 'scout' && !!farm && !!crop && !!scoutWhat(crop.id, taskId);
+  const [counting, setCounting] = useState(false);
 
   return (
     <article ref={card} className={`card press lift relative overflow-hidden transition-colors duration-200 ${done && logging !== 'ask' ? 'bg-panel' : ''}`}>
@@ -174,6 +182,11 @@ export function ActionCard({ action, done, onToggle, defaultOpen = false, farm, 
                   {step.label} <ArrowRight className="h-4 w-4" aria-hidden />
                 </button>
               )}
+              {countable && (
+                <button type="button" className="btn btn-primary press px-3 py-1.5 text-label" aria-expanded={counting} onClick={() => setCounting((c) => !c)}>
+                  <ListChecks className="h-4 w-4" aria-hidden /> {counting ? 'Hide the count' : 'Count what you find'}
+                </button>
+              )}
               {action.kind === 'spray' && farm && (
                 <button type="button" className="btn btn-secondary press px-3 py-1.5 text-label" onClick={() => nav.record('spray')}>
                   <SprayCan className="h-4 w-4" aria-hidden /> Record the spray
@@ -197,6 +210,9 @@ export function ActionCard({ action, done, onToggle, defaultOpen = false, farm, 
                 </a>
               )}
             </div>
+            {countable && counting && farm && crop && (
+              <ScoutTally farm={farm} crop={crop} taskId={taskId} />
+            )}
             <div className="flex flex-wrap gap-1.5">
               {action.sources.map((src) => (
                 <SourceTag key={src}>{src}</SourceTag>

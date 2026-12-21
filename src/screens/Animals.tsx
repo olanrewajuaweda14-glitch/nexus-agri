@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { SaleDayPlanner } from '../components/SaleDayPlanner';
 import type { AgendaItem } from '../lib/agenda';
 import { HealthPanel } from './Health';
 import { ArrowLeft, BellRinging, Check, PencilSimple as Pencil, Plus, Trash as Trash2 } from '../components/icons';
@@ -61,6 +62,7 @@ export function Animals({ farms, insights, agenda, done, toggleDone, openGroup, 
     <div className="space-y-12">
       <GroupList onOpen={(id) => show({ kind: 'group', id })} onAdd={() => show({ kind: 'add' })} />
       <HealthPanel agenda={agenda} farms={farms} done={done} toggleDone={toggleDone} />
+      <SaleDayPlanner />
     </div>
   );
 }

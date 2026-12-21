@@ -163,3 +163,117 @@ test.describe('prices that cover the costs', () => {
     await expect(prices).toContainText("Selling below this price doesn't cover the costs you have recorded.");
   });
 });
+
+/** One field of `crop` planted `dap` days ago, alone on the phone, opened on its plan. */
+async function fieldAt(page: Page, crop: string, dap: number) {
+  await page.addInitScript(([c, planted]) => {
+    localStorage.setItem('na:farms', JSON.stringify([{ id: 'f1', name: 'Test plot', lat: 7.43, lng: 3.93, crop: c, plantingDate: planted, maturity: 'medium', sizeHa: 1, water: 'rainfed', createdAt: '' }]));
+    localStorage.setItem('na:active', JSON.stringify('f1'));
+    sessionStorage.setItem('na:session', '1');
+  }, [crop, lagosDay(-dap)] as const);
+  await page.goto('/#plan');
+  await page.getByRole('heading', { name: "This week's plan" }).waitFor();
+}
+
+test.describe('pest count', () => {
+  test('the armyworm count checks the early-whorl mark, keeps the count and leads to the mix', async ({ page }) => {
+    const errors = errorsOf(page);
+    await mockApi(page);
+    await fieldAt(page, 'maize', 14);
+    await page.getByRole('button', { name: /^Scout for fall armyworm/ }).click();
+    await page.getByRole('button', { name: 'Count what you find' }).click();
+    const count = page.getByRole('region', { name: 'Fall armyworm count' });
+    for (let stop = 1; stop <= 5; stop++) for (let k = 0; k < 2; k++) await count.getByRole('button', { name: `One more at stop ${stop}` }).click();
+    await expect(count).toContainText('10 of 50 plants so far, 20%');
+    await expect(count.getByText('Act now: 20% of plants have fresh damage')).toBeVisible();
+    await expect(count).toContainText('The mark for early whorl is 20%.');
+
+    await count.getByRole('button', { name: 'One fewer at stop 5' }).click();
+    await expect(count.getByText('Below the mark: 18% of plants damaged')).toBeVisible();
+    await count.getByRole('button', { name: 'Save the count' }).click();
+    await expect(count.getByText(`Count saved for ${short(lagosDay(0))}.`)).toBeVisible();
+    await expect(count.getByRole('list', { name: 'Earlier counts' })).toContainText('Day 14, 9 of 50 plants');
+    expect(await page.evaluate(() => JSON.parse(localStorage.getItem('na:scout:f1') ?? '[]').length)).toBe(1);
+    // Saving does not tick the job off: a ticked weekly job leaves the list, and the result with it.
+    await expect(page.getByRole('button', { name: 'Mark "Scout for fall armyworm" as done' })).toBeVisible();
+
+    await count.getByRole('button', { name: 'One more at stop 5' }).click();
+    await count.getByRole('button', { name: 'Work out the mix' }).click();
+    await expect(page.getByRole('heading', { name: 'Mixing the spray' })).toBeInViewport({ timeout: 3000 });
+    expect(errors).toEqual([]);
+  });
+
+  test('late whorl uses the 40% mark, and a tomato count is kept without a spray call', async ({ page }) => {
+    await mockApi(page);
+    await fieldAt(page, 'maize', 38);
+    await page.getByRole('button', { name: /^Scout for fall armyworm/ }).click();
+    await page.getByRole('button', { name: 'Count what you find' }).click();
+    const count = page.getByRole('region', { name: 'Fall armyworm count' });
+    for (let stop = 1; stop <= 5; stop++) for (let k = 0; k < 3; k++) await count.getByRole('button', { name: `One more at stop ${stop}` }).click();
+    await expect(count.getByText('Below the mark: 30% of plants damaged')).toBeVisible();
+    await expect(count).toContainText('The mark for late whorl is 40%.');
+    for (let stop = 1; stop <= 5; stop++) await count.getByRole('button', { name: `One more at stop ${stop}` }).click();
+    await expect(count.getByText('Act now: 40% of plants have fresh damage')).toBeVisible();
+  });
+
+  test('other crops keep the count with no mark', async ({ page }) => {
+    await mockApi(page);
+    await fieldAt(page, 'tomato', 30);
+    await page.getByRole('button', { name: /^Scout for Tuta absoluta/ }).click();
+    await page.getByRole('button', { name: 'Count what you find' }).click();
+    const count = page.getByRole('region', { name: 'Tuta absoluta count' });
+    await count.getByRole('button', { name: 'One more at stop 2' }).click();
+    await expect(count.getByText('2% of plants damaged')).toBeVisible();
+    await expect(count).toContainText('Kept with today’s date.');
+    await expect(count).not.toContainText('mark');
+  });
+});
+
+test.describe('sale-day plan', () => {
+  test('works back from a sale day to booking the chicks, adds the tasks once and saves the reminders', async ({ page }) => {
+    const errors = errorsOf(page);
+    await mockApi(page);
+    await startSample(page, 'Home');
+    await nav(page, 'Animals');
+    const plan = page.getByRole('region', { name: 'Plan for a sale day' });
+    await plan.getByRole('radio', { name: 'Another day' }).click();
+
+    // Ready 3 days before; 7 weeks of growing; chicks booked 12 weeks before they arrive.
+    await plan.getByLabel('Sale day', { exact: true }).fill(lagosDay(120));
+    const steps = plan.getByRole('list', { name: 'Plan for Sale day' }).getByRole('listitem');
+    await expect(steps.first()).toContainText('Now');
+    await expect(steps.first()).toContainText('Book 100 day-old chicks');
+    await expect(steps.filter({ hasText: 'Chicks arrive' })).toContainText(short(lagosDay(68)));
+    await expect(steps.filter({ hasText: 'Switch to broiler finisher' })).toContainText(short(lagosDay(96)));
+    await expect(steps.filter({ hasText: 'Ready to sell' })).toContainText(short(lagosDay(117)));
+    await expect(steps).toHaveCount(10);
+    await expect(plan).toContainText('about 9 bags of starter and 16 bags of finisher (25 kg)');
+
+    await plan.getByRole('button', { name: 'Add these to my tasks' }).click();
+    await expect(plan.getByText('Added 10 tasks. They show on Today when they are due.')).toBeVisible();
+    await expect(plan.getByRole('button', { name: 'Added to my tasks' })).toBeDisabled();
+
+    const download = page.waitForEvent('download');
+    await plan.getByRole('button', { name: 'Put them in my calendar' }).click();
+    const file = await download;
+    expect(file.suggestedFilename()).toBe('nexus-agri-sale-day.ics');
+    const ics = await readFile((await file.path())!, 'utf8');
+    expect(ics).toContain('X-WR-CALNAME:Nexus Agri — Sale day');
+    expect(ics).toContain('Chicks arrive — Sale day');
+    expect(ics.match(/BEGIN:VEVENT/g)).toHaveLength(10);
+
+    // A day too close to grow birds for says so instead of moving the day.
+    await plan.getByLabel('Sale day', { exact: true }).fill(lagosDay(30));
+    await expect(plan.getByText(/^Too soon for that day: the chicks would have to arrive by /)).toBeVisible();
+
+    // Rams for Eid-el-Kabir: bought lean, the moon date flagged.
+    await plan.getByRole('radio', { name: 'Eid-el-Kabir' }).click();
+    await plan.getByRole('radio', { name: 'Sheep' }).click();
+    await expect(plan.getByRole('list', { name: /^Plan for Eid-el-Kabir \d{4}$/ })).toContainText('Buy 10 lean rams');
+    await expect(plan).toContainText('The day depends on the moon');
+
+    await nav(page, 'Today');
+    await expect(page.getByText('Book 100 day-old chicks (Sale day)')).toBeVisible();
+    expect(errors).toEqual([]);
+  });
+});

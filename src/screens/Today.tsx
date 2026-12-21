@@ -142,7 +142,7 @@ export function Today({ farm, ins, done, toggleDone }: Props) {
                     {PRIORITY_TONE[p].label} <span className="num font-normal text-ink-3">{items.length}</span>
                   </h3>
                   {items.map((a, i) => (
-                    <ActionCard key={a.id} action={shown(a)} farm={farm} offsetSec={offsetSec} done={isDone(a)} onToggle={() => toggleDone(key(farm, a.id))} defaultOpen={p === 'now' && i === 0 && !isDone(a)} />
+                    <ActionCard key={a.id} action={shown(a)} farm={farm} crop={crop} offsetSec={offsetSec} done={isDone(a)} onToggle={() => toggleDone(key(farm, a.id))} defaultOpen={p === 'now' && i === 0 && !isDone(a)} />
                   ))}
                 </div>
               );

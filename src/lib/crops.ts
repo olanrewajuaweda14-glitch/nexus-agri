@@ -96,7 +96,7 @@ export const CROPS: Record<CropId, CropDef> = {
       { id: 'weed1', kind: 'weed', title: 'First weeding', fromDap: 14, toDap: 24,
         how: 'Hoe or apply a post-emergence herbicide. Keep the crop weed-free for the first 6 weeks.' },
       { id: 'faw', kind: 'scout', title: 'Scout for fall armyworm', fromDap: 7, toDap: 55, repeatDays: 7,
-        how: 'Walk a W-pattern and check 20 plants in each of 5 spots. Act if more than 1 in 5 plants show fresh window-pane feeding or wet frass in the whorl.' },
+        how: 'Walk a W across the field and stop at 5 places; at each, look at 10 plants in a row for window-pane holes or wet sawdust-like droppings in the funnel. Spray if 20% of plants are hit in early whorl (to about day 25), or 40% in late whorl (to tasselling).' },
       { id: 'topdress', kind: 'fertilizer', dose: { product: 'urea', kgPerHa: 130 }, title: 'Top-dress with urea', fromDap: 28, toDap: 42, needsMoistSoil: true,
         how: '2½ bags (130 kg) per hectare (~60 kg N), placed 5–8 cm from the plant and covered with soil.' },
       { id: 'weed2', kind: 'weed', title: 'Second weeding and earthing-up', fromDap: 35, toDap: 48,

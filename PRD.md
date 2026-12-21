@@ -17,6 +17,9 @@ Version: farm hub, rebrand. Users: smallholder farmers in Nigeria with crops and
 8. **Languages.** The advisor answers in English, Pidgin, Hausa, Yorùbá and Igbo, and the weekly plan can be translated. The typeface draws every letter of those languages.
 9. **Safe to harvest.** Each spray is recorded with the days its label says to wait before harvest. The field shows the first safe day, and a harvest or crop sale recorded before it carries a warning.
 
+- **Pest count (round four).** On a maize field, the fall armyworm job opens a count: five stops of ten plants, tap the plants with fresh damage. The app shows the share, the mark for the crop's stage and what to do. Every count is kept with its date.
+- **Sale-day plan (round four).** On Animals: choose Christmas, New Year, Easter, Eid-el-Fitr, Eid-el-Kabir or a date of your own, and broilers, sheep or goats. The plan gives the dates to book, start, vaccinate, feed and sell, and puts them in your tasks or the phone calendar.
+
 ## Nice-to-haves
 
 - The last 7 days as a picture to send on WhatsApp.
@@ -42,6 +45,11 @@ Version: farm hub, rebrand. Users: smallholder farmers in Nigeria with crops and
 - Harvest warnings reach Today only when the field is near harvest, so a spray early in the season does not raise an alert.
 - Cost per crate counts the group's running costs (feed, medicine, other; not buying the birds) and its eggs from the first egg recorded. It shows only after four weeks of egg records kept on at least 80% of days and 10 crates, because feed is bought in lumps and a shorter run swings the figure.
 - The price per animal and per kilogram is what has been spent less what has been received, over the animals still there; per kilogram uses the last weighing and is left out for laying flocks. Prices are rounded up, so selling at the price shown covers the costs recorded. Once money in covers money out, the screen says so instead.
+
+- The pest count uses 5 stops of 10 plants. The share is plants with fresh damage over plants looked at. For maize fall armyworm the mark is 20% in early whorl (before day 25 in the crop table) and 40% in late whorl (day 25 to tasselling), from the CIMMYT field guide for Africa and a review of fall armyworm in sub-Saharan Africa. After tasselling the count is kept without a verdict. Other crops' scouting jobs keep the count and the trend without a verdict. Saving a count does not tick the job off, because a ticked weekly job leaves the list and the result with it.
+- A count at or above the mark says to act in the next good spray window and links to the mix calculator, the spray record and the photo check. Below the mark it says when to count again (7 days).
+- The sale-day plan aims to have animals ready 3 days before the day. Broilers: 6, 7 or 8 weeks of growing (default 7); chicks booked 12 weeks before they arrive; vaccine dates from the broiler schedule the app already follows; feed from its broiler intake table, in 25 kg bags of starter (first 4 weeks) and finisher. Sheep and goats: lean animals bought 104 days before (14 days to settle, 90 days of fattening), dewormed and given PPR vaccine in the first week.
+- Easter is worked out for any year. The Eid dates are the expected ones and the plan says so: the day depends on the moon and is announced in Nigeria by the Sultan of Sokoto. A date already too close for the plan moves to the next year and says why.
 
 ## Non-functional requirements
 
