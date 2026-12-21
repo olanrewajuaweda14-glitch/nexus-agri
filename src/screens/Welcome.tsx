@@ -65,7 +65,7 @@ export function Welcome({ onStart, onAnimals, onSample, onBackup }: Start & { on
 
       <main>
         <Band as="section" aria-labelledby="hero-h" className="mx-3 px-4 pb-40 pt-12 text-center sm:mx-4 sm:px-6 sm:pb-44 sm:pt-20">
-          <h1 id="hero-h" className="text-display text-paper sm:text-display-lg">
+          <h1 id="hero-h" className="text-title text-paper sm:text-display-lg">
             <span className="block">What your farm</span>
             <span className="block">needs this week</span>
           </h1>

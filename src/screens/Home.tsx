@@ -236,7 +236,7 @@ function WeatherLine({ ins, fieldName }: { ins: Insights; fieldName: string | nu
       </p>
       <p className="flex items-start gap-2">
         <span className={`mt-[0.6875rem] h-2 w-2 shrink-0 rounded-full ${spray ? 'bg-gold' : 'bg-on-indigo-2'}`} aria-hidden />
-        {spray ? <span>Next spray window <b className="font-medium text-paper">{formatWindow(spray, ins.today)}</b></span> : 'No safe spray window in the next 3 days'}
+        {spray ? <span>Next spray window: <b className="font-medium text-paper">{formatWindow(spray, ins.today)}</b></span> : 'No safe spray window in the next 3 days'}
       </p>
     </div>
   );

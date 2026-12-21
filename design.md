@@ -70,8 +70,8 @@ Weights 400 and 500 only. Titles and headings are 400; 500 is for labels, button
 | Token | Size | Line height | Face | Use |
 |---|---|---|---|---|
 | `text-numeral` | 4.5rem (72px) | 0.86 | Display | The day's number in the adire band |
-| `text-display` | 3rem (48px) | 1.04 | Display | Landing headline (`text-display-lg`, 4.25rem, from 640px) |
-| `text-title` | 2.125rem (34px) | 1.1 | Display | Screen title |
+| `text-display` | 3rem (48px) | 1.04 | Display | Closing call to action from 640px; the landing headline is `text-display-lg`, 4.25rem, from 640px |
+| `text-title` | 2.125rem (34px) | 1.1 | Display | Screen title; the landing headline and closing call to action below 640px, where 48px broke the headline into four lines at 360px |
 | `text-title-sm` | 1.75rem (28px) | 1.15 | Display | Landing section titles below 640px |
 | `text-heading` | 1.375rem (22px) | 1.25 | Serif | Section heading |
 | `text-lead` | 1.125rem (18px) | 1.55 | Serif | Subtitles, important lines |
@@ -146,7 +146,9 @@ The icons live in `src/components/icons.tsx`, written by `node scripts/icons.mjs
 
 **The season ruler (from the content).** One bar per field, 8px tall, split into the crop's stages by their length: stages already passed in `leaf`, the stage now in `leaf` up to today and `line-2` after it, stages to come in `line-2`, 2px gaps between them. Today is a 3px `ink` marker that stands above the bar. The planting date sits under its left end and the start of the harvest window under its right. Used on Today's farm list and at the top of each field's plan.
 
-**The record book.** Rows 40px apart on `line-2` rules, a 64px date column in `ink-3` with a `line` rule beside it, entries in ink. Money in is `leaf` with a plus; money out is ink with a minus. Used for the field record book, the animals' record and the latest money entries.
+**The record book.** Rows 40px apart on `line-2` rules, a 64px date column in `ink-3` with a `line` rule beside it, entries in ink. Money in is `leaf` with a plus; money out is ink with a minus. Used for the field record book, the animals' record, the latest money entries, a field's earlier pest counts and the steps of a sale-day plan (a step already due shows "Now" in `danger`).
+
+**The tally.** One row per stop: the stop's name, then a full-round outline in `control` holding a 44px − button, the count in `text-lead` ("4 of 10") and a 44px + button. From 640px a ten-dot bar between them fills in `danger` as damaged plants are counted. The running share sits under the rows, and the verdict under that: `danger-tint` with a `danger` border and warning icon to act, `leaf-tint` with a `leaf` border below the mark, `panel` with a `line` border when there is no mark. Used for the pest count on a field's scouting jobs.
 
 **Charts.** One chart per screen at most. Money: paired bars for the last 12 months, in (`chart-in`) and out (`chart-out`), 12px wide (16px from 640px) with a 4px rounded top and a 2px gap between the pair; one axis with round-number ticks, hairline `line-2` grid; a legend; a tooltip on hover, focus or tap; and a "Show as a table" switch. Water: `water` area and bars. Axis text in `text-caption`, `ink-3`. A field's costs: ranked single-colour `soil` bars, top five.
 

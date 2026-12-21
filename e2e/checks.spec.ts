@@ -229,6 +229,24 @@ test.describe('pest count', () => {
   });
 });
 
+test.describe('pest count, cleaned up', () => {
+  test('deleting a field removes its counts', async ({ page }) => {
+    await mockApi(page);
+    await fieldAt(page, 'maize', 14);
+    await page.getByRole('button', { name: /^Scout for fall armyworm/ }).click();
+    await page.getByRole('button', { name: 'Count what you find' }).click();
+    const count = page.getByRole('region', { name: 'Fall armyworm count' });
+    await count.getByRole('button', { name: 'One more at stop 1' }).click();
+    await count.getByRole('button', { name: 'Save the count' }).click();
+    await expect(count.getByText(/^Count saved for /)).toBeVisible();
+    expect(await page.evaluate(() => localStorage.getItem('na:scout:f1'))).not.toBeNull();
+    await page.getByRole('button', { name: 'Edit Test plot' }).click();
+    page.once('dialog', (dlg) => dlg.accept());
+    await page.getByRole('button', { name: 'Delete farm' }).click();
+    await expect.poll(() => page.evaluate(() => localStorage.getItem('na:scout:f1'))).toBeNull();
+  });
+});
+
 test.describe('sale-day plan', () => {
   test('works back from a sale day to booking the chicks, adds the tasks once and saves the reminders', async ({ page }) => {
     const errors = errorsOf(page);

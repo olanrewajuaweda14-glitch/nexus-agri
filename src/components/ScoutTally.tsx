@@ -48,26 +48,7 @@ export function ScoutTally({ farm, crop, taskId }: { farm: Farm; crop: CropDef; 
 
       <ol className="divide-y divide-line-2 border-y border-line-2" aria-label="Stops">
         {stops.map((n, i) => (
-          <li key={i} className="flex items-center gap-3 py-2">
-            <span className="w-14 shrink-0 text-label font-medium">Stop {i + 1}</span>
-            <span className="hidden flex-1 gap-[3px] sm:flex" aria-hidden>
-              {Array.from({ length: PER_STOP }, (_, k) => (
-                <span key={k} className={`h-3 flex-1 rounded-full transition-colors duration-150 ${k < n ? 'bg-danger' : 'bg-line-2'}`} />
-              ))}
-            </span>
-            <span className="flex-1 sm:hidden" />
-            <span className="inline-flex shrink-0 items-center rounded-full border border-control">
-              <button type="button" className="press flex h-11 w-11 items-center justify-center rounded-full hover:bg-panel disabled:text-line" aria-label={`One fewer at stop ${i + 1}`} disabled={n <= 0} onClick={() => bump(i, -1)}>
-                <Minus className="h-5 w-5" aria-hidden />
-              </button>
-              <span className="num w-16 text-center text-label" aria-live="polite">
-                <b className="text-lead font-medium">{n}</b> of {PER_STOP}
-              </span>
-              <button type="button" className="press flex h-11 w-11 items-center justify-center rounded-full hover:bg-panel disabled:text-line" aria-label={`One more at stop ${i + 1}`} disabled={n >= PER_STOP} onClick={() => bump(i, 1)}>
-                <Plus className="h-5 w-5" aria-hidden />
-              </button>
-            </span>
-          </li>
+          <StopRow key={i} stop={i + 1} n={n} onStep={(d) => bump(i, d)} />
         ))}
       </ol>
 
@@ -106,7 +87,33 @@ export function ScoutTally({ farm, crop, taskId }: { farm: Farm; crop: CropDef; 
   );
 }
 
-function VerdictBox({ v }: { v: Verdict }) {
+/** One stop of the count: its name, a dot per plant from 640px, and − n of 10 +. */
+export function StopRow({ stop, n, onStep }: { stop: number; n: number; onStep: (d: 1 | -1) => void }) {
+  return (
+    <li className="flex items-center gap-3 py-2">
+      <span className="w-14 shrink-0 text-label font-medium">Stop {stop}</span>
+      <span className="hidden flex-1 gap-[3px] sm:flex" aria-hidden>
+        {Array.from({ length: PER_STOP }, (_, k) => (
+          <span key={k} className={`h-3 flex-1 rounded-full transition-colors duration-150 ${k < n ? 'bg-danger' : 'bg-line-2'}`} />
+        ))}
+      </span>
+      <span className="flex-1 sm:hidden" />
+      <span className="inline-flex shrink-0 items-center rounded-full border border-control">
+        <button type="button" className="press flex h-11 w-11 items-center justify-center rounded-full hover:bg-panel disabled:text-line" aria-label={`One fewer at stop ${stop}`} disabled={n <= 0} onClick={() => onStep(-1)}>
+          <Minus className="h-5 w-5" aria-hidden />
+        </button>
+        <span className="num w-16 text-center text-label" aria-live="polite">
+          <b className="text-lead font-medium">{n}</b> of {PER_STOP}
+        </span>
+        <button type="button" className="press flex h-11 w-11 items-center justify-center rounded-full hover:bg-panel disabled:text-line" aria-label={`One more at stop ${stop}`} disabled={n >= PER_STOP} onClick={() => onStep(1)}>
+          <Plus className="h-5 w-5" aria-hidden />
+        </button>
+      </span>
+    </li>
+  );
+}
+
+export function VerdictBox({ v }: { v: Verdict }) {
   const nav = useNav();
   const p = pct(v.share);
   if (v.kind === 'act') {

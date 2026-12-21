@@ -13,6 +13,8 @@ import { SeasonRuler } from '../components/charts';
 import { CROPS } from '../lib/crops';
 import { MonthChart } from '../components/MonthChart';
 import { Chips, Field, Naira } from './Record';
+import { StopRow, VerdictBox } from '../components/ScoutTally';
+import { PER_STOP } from '../lib/scout';
 
 /**
  * "How it looks": the design system, drawn with the same tokens and parts the
@@ -166,6 +168,8 @@ export function DesignSystem() {
   const [name, setName] = useState('North field');
   const [amount, setAmount] = useState(62000);
   const [period, setPeriod] = useState<Period>('month');
+  const [weeks, setWeeks] = useState<'6' | '7' | '8'>('7');
+  const [tally, setTally] = useState([5, 4]);
   const [paid, setPaid] = useState<'now' | 'credit'>('now');
   const [tab, setTab] = useState<'overview' | 'savings' | 'owed' | 'statement'>('overview');
   const [ticked, setTicked] = useState(false);
@@ -230,6 +234,20 @@ export function DesignSystem() {
           <div className="space-y-4">
             <Stat label="Profit this month" value={naira(96000 - 62000 - 71500)} tone="danger" note="In and out for the month" />
             <p className="text-caption text-ink-3">Sample entries, not your records.</p>
+          </div>
+        </div>
+      </Part>
+
+      <Part id="tally" title="The tally" note="A count made standing in the field: big − and + targets, the number in the middle, a dot for each plant from 640px. The verdict under it says what to do, in the colour of its status, with the mark it was checked against.">
+        <div className="grid gap-6 md:grid-cols-2 md:items-start">
+          <ol className="divide-y divide-line-2 border-y border-line-2" aria-label="Sample stops">
+            {tally.map((n, i) => (
+              <StopRow key={i} stop={i + 1} n={n} onStep={(d) => setTally((t) => t.map((x, j) => (j === i ? Math.max(0, Math.min(PER_STOP, x + d)) : x)))} />
+            ))}
+          </ol>
+          <div className="space-y-3">
+            <VerdictBox v={{ kind: 'act', share: 0.44, mark: { share: 0.4, stage: 'late whorl' } }} />
+            <VerdictBox v={{ kind: 'wait', share: 0.18, mark: { share: 0.2, stage: 'early whorl' } }} />
           </div>
         </div>
       </Part>
@@ -345,9 +363,10 @@ export function DesignSystem() {
         </div>
       </Part>
 
-      <Part id="controls" title="Controls" note="Two to four views of one thing: a segmented control. Longer choices: chips that wrap. Places inside a section: tabs. A job is ticked off with a round tick.">
+      <Part id="controls" title="Controls" note="Two to four short views of one thing: a segmented control. Labels too long for a 360 px phone: the same control as pills that wrap. Longer choices: chips that wrap. Places inside a section: tabs. A job is ticked off with a round tick.">
         <div className="space-y-6">
-          <Segmented label="Period" value={period} options={PERIODS} onChange={setPeriod} />
+          <Segmented label="Weeks to grow" value={weeks} options={[{ value: '6', label: '6 weeks' }, { value: '7', label: '7 weeks' }, { value: '8', label: '8 weeks' }]} onChange={setWeeks} />
+          <Segmented wrap label="Period" value={period} options={PERIODS} onChange={setPeriod} />
           <Chips label="Paid" value={paid} options={[{ value: 'now', label: 'Paid now' }, { value: 'credit', label: 'Sold on credit' }]} onChange={setPaid} />
           <div className="border-b border-line">
             <Tabs

@@ -42,7 +42,7 @@ export function SprayMix({ farm }: { farm: Farm }) {
       <div className="grid gap-3 sm:grid-cols-2">
         <div className="text-label">
           <span className="mb-1 block text-ink-2">Label rate</span>
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
             <NumberInput aria-label="Label rate" className="field num w-24" value={v.dose} onChange={(n) => set({ dose: n })} />
             <select aria-label="Rate unit" className="field w-auto" value={v.unit} onChange={(e) => set({ unit: e.target.value as DoseUnit })}>
               <option value="L">litres</option>

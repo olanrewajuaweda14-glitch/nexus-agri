@@ -225,7 +225,7 @@ export function WaterChart({ water }: { water: WaterBalance }) {
       <line x1={pad.l} x2={W - pad.r} y1={H - 18} y2={H - 18} stroke="var(--color-line)" />
 
       <line x1={tx} x2={tx} y1={yTop - 4} y2={H - 18} stroke="var(--color-ink)" strokeWidth="1.25" />
-      <text x={tx} y={H - 3} textAnchor="middle" fontSize="13" fill="var(--color-ink)" fontWeight="600">today</text>
+      <text x={tx} y={H - 3} textAnchor="middle" fontSize="13" fill="var(--color-ink)" fontWeight="500">today</text>
       <text x={x(0)} y={H - 3} fontSize="12" fill="var(--color-ink-3)">{shortDate(days[0].date)}</text>
       <text x={x(n - 1)} y={H - 3} textAnchor="end" fontSize="12" fill="var(--color-ink-3)">{shortDate(days[n - 1].date)}</text>
       <text x={pad.l + 4} y={y(maxTaw) - 3} fontSize="12" fill="var(--color-ink-3)">full (field capacity)</text>
@@ -238,10 +238,11 @@ export function WaterChart({ water }: { water: WaterBalance }) {
 export function MonthlyRain({ normals, month }: { normals: number[]; month: number }) {
   const max = Math.max(...normals, 1);
   return (
-    <div className="flex h-36 items-end gap-1.5" role="img" aria-label="Average monthly rainfall">
+    <div className="flex h-36 items-end gap-1.5" role="img" aria-label={`Average monthly rainfall: ${normals.map((v, m) => `${monthName(m)} ${v} mm`).join(', ')}`}>
       {normals.map((v, m) => (
-        <div key={m} className="flex h-full flex-1 flex-col items-center justify-end">
-          <span className={`num mb-1 text-caption ${m === month ? 'text-ink' : 'text-ink-3'}`}>{v}</span>
+        <div key={m} className="flex h-full min-w-0 flex-1 flex-col items-center justify-end">
+          {/* Twelve figures do not fit under 360 px: there only this month's is shown. */}
+          <span className={`num mb-1 text-caption ${m === month ? 'text-ink' : 'hidden text-ink-3 min-[360px]:block'}`}>{v}</span>
           <div className=" w-full rounded-t-sm" style={{ height: `${(v / max) * 75}%`, minHeight: 2, background: m === month ? 'var(--color-water)' : 'var(--color-water-tint)'}} />
           <span className={`mt-1 text-caption ${m === month ? 'font-medium text-ink' : 'text-ink-3'}`}>{monthName(m)[0]}</span>
         </div>
