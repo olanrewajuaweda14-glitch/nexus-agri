@@ -13,6 +13,7 @@ import { DISMISSED_KEY, pruneDismissed } from './agenda';
 import { LEDGER_KEY, type LedgerEntry } from './ledger';
 import { localToday } from './dates';
 import { DEBTS_KEY, SAVINGS_KEY, type Debt, type Deposit, type Payment, type SavingsGoal } from './moni';
+import { SPRAYS_KEY, type Spray } from './sprays';
 
 export interface Profile {
   farmName?: string;
@@ -54,7 +55,7 @@ export interface Hub {
   deleteLedger: (id: string) => void;
 
   /** Adds groups (with their logs), store items and moves that are not there yet, e.g. the sample farm. */
-  importData: (d: { groups: AnimalGroup[]; events: Record<string, AnimalEvent[]>; stock: StockItem[]; moves: StockMove[]; savings?: SavingsGoal[]; debts?: Debt[] }) => void;
+  importData: (d: { groups: AnimalGroup[]; events: Record<string, AnimalEvent[]>; stock: StockItem[]; moves: StockMove[]; savings?: SavingsGoal[]; debts?: Debt[]; sprays?: Spray[] }) => void;
 
   /** Savings goals: money set aside, never counted as spent. */
   savings: SavingsGoal[];
@@ -69,6 +70,11 @@ export interface Hub {
   deleteDebt: (id: string) => void;
   addPayment: (debtId: string, p: Omit<Payment, 'id'>) => Payment;
   deletePayment: (debtId: string, paymentId: string) => void;
+
+  /** Sprays on the fields, each with the harvest interval from its label. */
+  sprays: Spray[];
+  addSpray: (s: Omit<Spray, 'id'>) => Spray;
+  deleteSpray: (id: string) => void;
 }
 
 const HubContext = createContext<Hub | null>(null);
@@ -95,6 +101,7 @@ export function HubProvider({ children }: { children: ReactNode }) {
   const [ledger, setLedger] = useState<LedgerEntry[]>(() => load(LEDGER_KEY, []));
   const [savings, setSavings] = useState<SavingsGoal[]>(() => load(SAVINGS_KEY, []));
   const [debts, setDebts] = useState<Debt[]>(() => load(DEBTS_KEY, []));
+  const [sprays, setSprays] = useState<Spray[]>(() => load(SPRAYS_KEY, []));
 
   const setProfile = useCallback((p: Profile) => {
     const clean = { farmName: p.farmName?.trim() || undefined, farmerName: p.farmerName?.trim() || undefined };
@@ -253,9 +260,23 @@ export function HubProvider({ children }: { children: ReactNode }) {
   }, []);
   const deletePayment = useCallback((debtId: string, paymentId: string) => writeDebts((all) => all.map((d) => (d.id === debtId ? { ...d, payments: d.payments.filter((x) => x.id !== paymentId) } : d))), []);
 
-  const importData = useCallback((d: { groups: AnimalGroup[]; events: Record<string, AnimalEvent[]>; stock: StockItem[]; moves: StockMove[]; savings?: SavingsGoal[]; debts?: Debt[] }) => {
+  const writeSprays = (fn: (all: Spray[]) => Spray[]) =>
+    setSprays((all) => {
+      const next = fn(all);
+      save(SPRAYS_KEY, next);
+      return next;
+    });
+  const addSpray = useCallback((x: Omit<Spray, 'id'>) => {
+    const entry: Spray = { id: newId('spray'), ...x };
+    writeSprays((all) => [...all, entry]);
+    return entry;
+  }, []);
+  const deleteSpray = useCallback((id: string) => writeSprays((all) => all.filter((x) => x.id !== id)), []);
+
+  const importData = useCallback((d: { groups: AnimalGroup[]; events: Record<string, AnimalEvent[]>; stock: StockItem[]; moves: StockMove[]; savings?: SavingsGoal[]; debts?: Debt[]; sprays?: Spray[] }) => {
     if (d.savings?.length) writeSavings((all) => [...all, ...d.savings!.filter((g) => !all.some((x) => x.id === g.id))]);
     if (d.debts?.length) writeDebts((all) => [...all, ...d.debts!.filter((x) => !all.some((y) => y.id === x.id))]);
+    if (d.sprays?.length) writeSprays((all) => [...all, ...d.sprays!.filter((x) => !all.some((y) => y.id === x.id))]);
     setGroups((all) => {
       const fresh = d.groups.filter((g) => !all.some((x) => x.id === g.id));
       const next = [...all, ...fresh];
@@ -289,9 +310,10 @@ export function HubProvider({ children }: { children: ReactNode }) {
       stock, moves, saveItem, deleteItem, addMove, deleteMove,
       tasks, saveTask, deleteTask, tickTask, untickTask, dismissed, dismiss, undismissAll, importData, ledger, addLedger, deleteLedger,
       savings, saveGoal, deleteGoal, addDeposit, deleteDeposit, debts, saveDebt, deleteDebt, addPayment, deletePayment,
+      sprays, addSpray, deleteSpray,
     }),
     [profile, setProfile, groups, events, saveGroup, deleteGroup, addEvent, deleteEvent, stock, moves, saveItem, deleteItem, addMove, deleteMove, tasks, saveTask, deleteTask, tickTask, untickTask, dismissed, dismiss, undismissAll, importData, ledger, addLedger, deleteLedger,
-      savings, saveGoal, deleteGoal, addDeposit, deleteDeposit, debts, saveDebt, deleteDebt, addPayment, deletePayment],
+      savings, saveGoal, deleteGoal, addDeposit, deleteDeposit, debts, saveDebt, deleteDebt, addPayment, deletePayment, sprays, addSpray, deleteSpray],
   );
   return <HubContext.Provider value={value}>{children}</HubContext.Provider>;
 }

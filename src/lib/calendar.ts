@@ -6,12 +6,15 @@
  *  - `toIcs` writes them as an iCalendar file (RFC 5545) with a morning alarm,
  *    which iPhone, Samsung Calendar, Outlook and Google Calendar (on a
  *    computer) can import.
+ *  - `healthEvents` does the same for animal groups' vaccines, deworming and
+ *    checks.
  *  - `googleCalendarUrl` opens one event pre-filled in Google Calendar, the
  *    dependable route on Android phones.
  */
 import type { CropDef } from './crops';
 import type { Farm } from './types';
-import { addDays, daysBetween } from './dates';
+import { addDays, daysBetween, shortDate } from './dates';
+import { birthDate, headCount, healthSchedule, type AnimalEvent, type AnimalGroup, type ScheduledStep } from './livestock';
 import { doseForFarm, key } from './engine/plan';
 import { seasonOf } from './seasons';
 
@@ -70,6 +73,46 @@ export function seasonEvents(farm: Farm, crop: CropDef, today: string, done: Set
     });
   }
   return events.sort((a, b) => a.date.localeCompare(b.date));
+}
+
+/** The phone's offset from UTC in seconds, for reminders with no farm forecast to go by. */
+export const deviceOffsetSec = () => -new Date().getTimezoneOffset() * 60;
+
+/** Day a reminder rings: the step's own day, or tomorrow morning once it is already due (7 am today has usually passed). */
+export const remindDay = (start: string, today: string) => (start > today ? start : addDays(today, 1));
+
+const every = (n: number) => (n === 7 ? 'week' : `${n} days`);
+
+/** One health step of an animal group as a calendar event. */
+export function healthEvent(group: AnimalGroup, s: ScheduledStep, today: string): CalEvent {
+  const { step } = s;
+  const date = remindDay(s.start, today);
+  const lines = [step.how, '', s.status === 'overdue' ? `Was due by ${shortDate(s.end)}.` : `Due ${shortDate(s.start)} to ${shortDate(s.end)}.`];
+  if (step.checkWithVet) lines.push('Timing varies by product: check with your vet.');
+  let rrule: string | undefined;
+  if (step.repeatDays) {
+    // Repeats for a year at most, and never past the age the step stops at.
+    const caps = [addDays(today, 365), ...(step.untilDay != null ? [addDays(birthDate(group), step.untilDay)] : [])];
+    const until = caps.sort()[0];
+    if (addDays(date, step.repeatDays) <= until) {
+      rrule = `FREQ=DAILY;INTERVAL=${step.repeatDays};UNTIL=${until.replace(/-/g, '')}T235959Z`;
+      lines.push(`Repeats every ${every(step.repeatDays)}. Repeats count from the day you give it: if that is another day, mark it done in Nexus Agri and save the dates again.`);
+    }
+  }
+  if (!rrule) lines.push('Mark it done in Nexus Agri when you give it.');
+  return { uid: `${group.id}-${step.id}@nexus-agri`, date, title: `${step.title} — ${group.name}`, description: lines.join('\n'), rrule };
+}
+
+/** Health steps coming up, due or late, for open groups that still have animals. */
+export function healthEvents(groups: { group: AnimalGroup; events: AnimalEvent[] }[], today: string): CalEvent[] {
+  const out: CalEvent[] = [];
+  for (const { group, events } of groups) {
+    if (group.closed || headCount(group, events, today) <= 0) continue;
+    for (const s of healthSchedule(group, events, today)) {
+      if (s.status === 'upcoming' || s.status === 'due' || s.status === 'overdue') out.push(healthEvent(group, s, today));
+    }
+  }
+  return out.sort((a, b) => a.date.localeCompare(b.date) || a.title.localeCompare(b.title));
 }
 
 /* ------------------------------ iCalendar ------------------------------ */

@@ -23,14 +23,25 @@ import { Weather } from './screens/Weather';
 import { Field } from './screens/Field';
 import { FieldMoneyScreen } from './screens/FieldMoney';
 import { Home } from './screens/Home';
-import { Animals } from './screens/Animals';
-import { Stock } from './screens/Stock';
 import { MoneyOverview } from './screens/money/Overview';
-import { Savings } from './screens/money/Savings';
-import { Owed } from './screens/money/Owed';
-import { Statement } from './screens/money/Statement';
 // Ask needs the network anyway, and How it looks is a reference page: both load when first opened.
 const Ask = lazy(() => import('./screens/Ask').then((m) => ({ default: m.Ask })));
+// Screens a farmer reaches after the first one load on their own, which keeps
+// the first download under the 200 KB budget. They are fetched as soon as the
+// phone is idle, so the service worker has them for offline use.
+const later = {
+  animals: () => import('./screens/Animals'),
+  stock: () => import('./screens/Stock'),
+  savings: () => import('./screens/money/Savings'),
+  owed: () => import('./screens/money/Owed'),
+  statement: () => import('./screens/money/Statement'),
+};
+const Animals = lazy(() => later.animals().then((m) => ({ default: m.Animals })));
+const Stock = lazy(() => later.stock().then((m) => ({ default: m.Stock })));
+const Savings = lazy(() => later.savings().then((m) => ({ default: m.Savings })));
+const Owed = lazy(() => later.owed().then((m) => ({ default: m.Owed })));
+const Statement = lazy(() => later.statement().then((m) => ({ default: m.Statement })));
+const warmLater = () => Object.values(later).forEach((load) => load().catch(() => {}));
 const DesignSystem = lazy(() => import('./screens/DesignSystem').then((m) => ({ default: m.DesignSystem })));
 
 const HASH: Record<Tab, string> = {
@@ -98,6 +109,16 @@ export function Shell(p: ShellProps) {
     const t = setTimeout(() => setToast(null), 7000);
     return () => clearTimeout(t);
   }, [toast]);
+
+  // Fetch the screens that load on their own once the first one has drawn.
+  useEffect(() => {
+    if ('requestIdleCallback' in window) {
+      const id = window.requestIdleCallback(warmLater, { timeout: 4000 });
+      return () => window.cancelIdleCallback(id);
+    }
+    const t = setTimeout(warmLater, 2500);
+    return () => clearTimeout(t);
+  }, []);
 
   useEffect(() => {
     const onHash = () => {
@@ -167,10 +188,10 @@ export function Shell(p: ShellProps) {
   const agenda = useMemo(() => buildAgenda({ fields, groups, tasks: hub.tasks, done, today }), [fields, groups, hub.tasks, done, today]);
   const { alerts, hiddenAlerts } = useMemo(() => {
     const created = [...farms.filter((f) => !f.id.startsWith('sample')).map((f) => f.createdAt), ...hub.groups.filter((g) => !g.id.startsWith('sample')).map((g) => g.createdAt)].sort()[0];
-    const all = buildAlerts({ fields, groups, stock: hub.stock, moves: hub.moves, debts: hub.debts, done, today, lastBackup: load<string | null>(LAST_BACKUP_KEY, null), since: created?.slice(0, 10) ?? null });
+    const all = buildAlerts({ fields, groups, stock: hub.stock, moves: hub.moves, debts: hub.debts, sprays: hub.sprays, done, today, lastBackup: load<string | null>(LAST_BACKUP_KEY, null), since: created?.slice(0, 10) ?? null });
     const active = activeAlerts(all, hub.dismissed);
     return { alerts: active, hiddenAlerts: all.length - active.length };
-  }, [fields, groups, hub.stock, hub.moves, hub.debts, hub.dismissed, done, today, farms, hub.groups]);
+  }, [fields, groups, hub.stock, hub.moves, hub.debts, hub.sprays, hub.dismissed, done, today, farms, hub.groups]);
   const badge = badgeCount(alerts);
   const counts: Partial<Record<SectionId, number>> = {
     // Jobs due today or late, and the alerts that need attention (on a computer there is no bell).
@@ -230,6 +251,7 @@ export function Shell(p: ShellProps) {
             onOpenStore={() => go('store')}
             initialKind={intent?.record}
             initialCredit={!!intent?.credit}
+            fieldId={field?.id}
           />
         );
       case 'design':

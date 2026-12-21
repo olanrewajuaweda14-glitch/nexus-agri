@@ -39,6 +39,7 @@ export function sampleHub(): { groups: AnimalGroup[]; events: Record<string, Ani
     e({ date: d(70), kind: 'health', stepId: 'kom2', product: 'Komarov (NVRI)' }),
     e({ date: d(21), kind: 'health', stepId: 'ndlay', product: 'La Sota (NVRI)' }),
     e({ date: d(40), kind: 'cost', amount: 312_000, category: 'feed', note: 'Layer mash, 24 bags' }),
+    e({ date: d(26), kind: 'cost', amount: 286_000, category: 'feed', note: 'Layer mash, 22 bags' }),
     e({ date: d(12), kind: 'cost', amount: 260_000, category: 'feed', note: 'Layer mash, 20 bags' }),
     e({ date: d(30), kind: 'died', count: 2, note: 'Not known' }),
     e({ date: d(9), kind: 'income', amount: 252_000, note: '60 crates of eggs' }),
@@ -47,9 +48,12 @@ export function sampleHub(): { groups: AnimalGroup[]; events: Record<string, Ani
   // Eggs sold on credit, part paid: the payment sits in the flock's money like any other.
   const eggPayment = e({ date: d(3), kind: 'income', amount: 50_000, note: 'Payment from Mama Tola: 30 crates of eggs' });
   layerEvents.push(eggPayment);
-  // Laying well, around 88% of 298 hens.
-  const pattern = [266, 262, 270, 259, 264, 268, 261, 263, 267, 258, 265, 262, 260, 264];
-  pattern.forEach((n, k) => layerEvents.push(e({ date: d(13 - k), kind: 'eggs', count: n })));
+  // Six weeks of daily egg records: rising into lay, then around 88% of 298 hens.
+  const pattern = [
+    222, 225, 224, 228, 227, 230, 229, 231, 236, 240, 238, 244, 247, 249, 252, 250, 254, 256, 255, 258, 257, 260, 259, 261, 262, 260, 263, 261,
+    266, 262, 270, 259, 264, 268, 261, 263, 267, 258, 265, 262, 260, 264,
+  ];
+  pattern.forEach((n, k) => layerEvents.push(e({ date: d(pattern.length - 1 - k), kind: 'eggs', count: n })));
 
   const goatEvents: AnimalEvent[] = [
     e({ date: d(200), kind: 'cost', amount: 480_000, category: 'animals', note: 'Bought 8 West African Dwarf goats' }),

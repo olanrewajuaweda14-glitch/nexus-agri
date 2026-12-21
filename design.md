@@ -118,6 +118,8 @@ The icons live in `src/components/icons.tsx`, written by `node scripts/icons.mjs
 
 **Status.** Chips and banners in four kinds: success (`field` on `field-tint`), warning, danger, info (`ink-2` on `panel`). A banner is a full-bordered box with a leading icon; never a stripe down one side.
 
+**Holds.** An animal medicine's withdrawal period and a spray's harvest interval are danger banners that name the first safe day as "Tue 24 Dec", so nobody has to count. The same day appears on the job it holds up, in the alert, and as a warning in any form where a sale or harvest from it is recorded. A warning there never blocks the save: the farmer may be recording a part that was not treated.
+
 **Cards.** `paper`, 1px `line` edge, `radius-card`. No nested cards. No icon tile above a heading.
 
 **The record book (signature).** Ruled `ruled` lines every 36px, a `margin` line 64px from the left, dates in the margin in `ink-3`, entries in `biro`. Used for the field record book, the animals' record and the latest money entries.

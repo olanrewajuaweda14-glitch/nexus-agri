@@ -5,6 +5,8 @@ import { addDays, localToday, shortDate } from '../lib/dates';
 import { healthSchedule, SPECIES, withdrawals } from '../lib/livestock';
 import { useHub } from '../lib/hub';
 import { useNav } from '../lib/nav';
+import { healthEvents } from '../lib/calendar';
+import { HealthCalendarButton } from '../components/HealthCalendar';
 import { AgendaList } from '../components/Agenda';
 import { SpeciesIcon } from '../components/SpeciesIcon';
 
@@ -28,6 +30,9 @@ export function HealthPanel({ agenda, farms, done, toggleDone }: { agenda: Agend
     .map((g) => ({ g, n: (hub.events[g.id] ?? []).filter((e) => e.kind === 'died' && e.date >= monthAgo).reduce((s, e) => s + (e.count ?? 0), 0) }))
     .filter((x) => x.n > 0);
 
+  const views = groups.map((g) => ({ group: g, events: hub.events[g.id] ?? [] }));
+  const anyDates = healthEvents(views, today).length > 0;
+
   if (!groups.length) return null;
 
   return (
@@ -40,6 +45,9 @@ export function HealthPanel({ agenda, farms, done, toggleDone }: { agenda: Agend
           </p>
         </div>
         <AgendaList items={now} farms={farms} done={done} toggleDone={toggleDone} label="Health work due now" empty="Nothing due today." />
+        {anyDates && (
+          <HealthCalendarButton views={views} label="Put all health dates in my calendar" name="Animal health" fallback="If your phone can't open it, open a group and use Remind me on each step." />
+        )}
       </section>
 
       {running.length > 0 && (

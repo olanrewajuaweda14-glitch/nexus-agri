@@ -36,7 +36,7 @@ export type FieldMoneyView = 'budget' | 'shop' | 'records' | 'store';
 /** "farm" is the Money overview; the rest are a field's money views. */
 export type MoneyView = 'farm' | FieldMoneyView;
 /** What the Record page can open straight to. */
-export type RecordKind = 'eggs' | 'loss' | 'spent' | 'received' | 'rain' | 'water' | 'store' | 'job';
+export type RecordKind = 'eggs' | 'loss' | 'spent' | 'received' | 'rain' | 'water' | 'spray' | 'store' | 'job';
 
 export const CROP_TABS: Tab[] = ['today', 'weather', 'field', 'fieldmoney'];
 export const MONEY_TABS: Tab[] = ['money', 'savings', 'owed', 'statement', 'store'];

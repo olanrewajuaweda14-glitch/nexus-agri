@@ -15,6 +15,7 @@ Version: farm hub, rebrand. Users: smallholder farmers in Nigeria with crops and
    - A printable farm statement for a bank, a microfinance lender or a cooperative.
 7. **Works offline, no account.** Records stay on the phone. One-file backup that can be sent to WhatsApp or Drive and restored on a new phone.
 8. **Languages.** The advisor answers in English, Pidgin, Hausa, Yorùbá and Igbo, and the weekly plan can be translated. The typeface draws every letter of those languages.
+9. **Safe to harvest.** Each spray is recorded with the days its label says to wait before harvest. The field shows the first safe day, and a harvest or crop sale recorded before it carries a warning.
 
 ## Nice-to-haves
 
@@ -23,6 +24,8 @@ Version: farm hub, rebrand. Users: smallholder farmers in Nigeria with crops and
 - Photo check of a sick crop through the advisor.
 - Listen to today's summary with the phone's voice.
 - Market prices from WFP's monitored markets.
+- Animal health dates in the phone calendar, with a 7 am alarm.
+- What each crate of eggs, kilogram of live weight or animal has cost so far, so the farmer knows the price below which a sale loses money.
 
 ## Functional requirements
 
@@ -34,6 +37,11 @@ Version: farm hub, rebrand. Users: smallholder farmers in Nigeria with crops and
 - The farm statement covers the last 12 months by month, by part of the farm, and lists debts and savings.
 - Every record can be deleted; quick entries can be undone.
 - Backups include every record and leave out caches.
+- A spray's harvest interval is copied from the label, never guessed. With no interval entered, the app says to read the label and shows no safe day.
+- The first safe harvest day is the spray date plus the interval; on a field with several sprays, the latest safe day counts.
+- Harvest warnings reach Today only when the field is near harvest, so a spray early in the season does not raise an alert.
+- Cost per crate counts the group's running costs (feed, medicine, other; not buying the birds) and its eggs from the first egg recorded. It shows only after four weeks of egg records kept on at least 80% of days and 10 crates, because feed is bought in lumps and a shorter run swings the figure.
+- The price per animal and per kilogram is what has been spent less what has been received, over the animals still there; per kilogram uses the last weighing and is left out for laying flocks. Prices are rounded up, so selling at the price shown covers the costs recorded. Once money in covers money out, the screen says so instead.
 
 ## Non-functional requirements
 

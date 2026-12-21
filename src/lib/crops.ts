@@ -250,7 +250,7 @@ export const CROPS: Record<CropId, CropDef> = {
       { id: 'spray2', kind: 'spray', title: 'Insecticide spray at podding', fromDap: 47, toDap: 56, needsSprayWindow: true,
         how: 'Targets pod borers and pod-sucking bugs. A third spray 10 days later is common where pressure is high.' },
       { id: 'harvest', kind: 'harvest', title: 'Harvest dry pods', fromDap: 70, toDap: 92,
-        how: 'Pick pods as they dry. Check the grain is dry with the salt-bottle test, then store in triple-layer hermetic bags to stop bruchid weevils.' },
+        how: 'Pick pods as they dry. Check the grain is dry with the salt-bottle test, then store in triple-layer hermetic bags such as PICS to stop bruchid weevils. Do not use Sniper or any other dichlorvos (DDVP) on stored beans: NAFDAC stopped its sale in open markets in 2019 because the residues harm people, and they got Nigerian beans turned back at the EU border.' },
     ],
     seed: { item: 'Cowpea seed', perHa: 25, unit: 'kg', note: '2 seeds per hole at 75 × 25 cm.' },
     exampleBudget: { pricePerTon: 900_000, yieldTHa: 1.2, costs: costs(40_000, 90_000, 80_000, 60_000, 110_000, 60_000, 40_000) },
