@@ -2,24 +2,25 @@ import { useEffect, useRef } from 'react';
 import 'leaflet/dist/leaflet.css';
 import L from 'leaflet';
 import type { LatLng } from '../lib/geo';
+import { COLOR } from '../lib/tokens';
 
 const pin = L.divIcon({
   className: '',
-  html: '<div style="width:22px;height:22px;border-radius:50% 50% 50% 0;background:#a03c27;border:3px solid #fff;transform:rotate(-45deg);box-shadow:0 2px 6px rgba(0,0,0,.4)"></div>',
+  html: `<div style="width:22px;height:22px;border-radius:50% 50% 50% 0;background:${COLOR.danger};border:3px solid ${COLOR.paper};transform:rotate(-45deg);box-shadow:var(--shadow-float)"></div>`,
   iconSize: [22, 22],
   iconAnchor: [11, 22],
 });
 
 const vertex = L.divIcon({
   className: '',
-  html: '<div style="width:14px;height:14px;border-radius:50%;background:#f2ede2;border:3px solid #2c6a3c;box-shadow:0 1px 4px rgba(0,0,0,.4)"></div>',
+  html: `<div style="width:14px;height:14px;border-radius:50%;background:${COLOR.paper};border:3px solid ${COLOR.field};box-shadow:var(--shadow-float)"></div>`,
   iconSize: [14, 14],
   iconAnchor: [7, 7],
 });
 
 const me = L.divIcon({
   className: '',
-  html: '<div style="width:16px;height:16px;border-radius:50%;background:#2b5b89;border:3px solid #fff;box-shadow:0 0 0 6px rgba(43,91,137,.25)"></div>',
+  html: `<div style="width:16px;height:16px;border-radius:50%;background:${COLOR.water};border:3px solid ${COLOR.paper};box-shadow:0 0 0 6px ${COLOR.waterTint}"></div>`,
   iconSize: [16, 16],
   iconAnchor: [8, 8],
 });
@@ -106,7 +107,9 @@ export function MapPicker({ lat, lng, onChange, hasPoint, boundary = [], measuri
     g.clearLayers();
     if (!boundary.length) return;
     // Not interactive: taps on the outline must reach the map so they add corners.
-    const style = { color: '#f5d36b', weight: 3, fillColor: '#f5d36b', fillOpacity: 0.18, interactive: false };
+    // A light outline reads on both satellite and street tiles; the thin fill
+    // lets the imagery show through so the farmer can line up the corners.
+    const style = { color: COLOR.warningTint, weight: 3, fillColor: COLOR.warningTint, fillOpacity: 0.15, interactive: false };
     if (boundary.length >= 3) L.polygon(boundary, style).addTo(g);
     else if (boundary.length === 2) L.polyline(boundary, style).addTo(g);
     if (measuring) {
@@ -141,7 +144,7 @@ export function MapPicker({ lat, lng, onChange, hasPoint, boundary = [], measuri
   // Leaflet adds its own classes to the map element, so React must never re-render
   // that element's className. Styling that changes lives on the wrapper.
   return (
-    <div className={`overflow-hidden rounded-xl border transition-shadow ${measuring ? 'border-sun ring-2 ring-sun/40' : 'border-line'}`}>
+    <div className={`overflow-hidden rounded-xl border transition-shadow ${measuring ? 'border-warning ring-2 ring-warning' : 'border-line'}`}>
       <div ref={el} className="h-72 w-full sm:h-80" aria-label={measuring ? 'Map — tap each corner of the field' : 'Map — tap to place your farm'} />
     </div>
   );

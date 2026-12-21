@@ -22,9 +22,10 @@ for (const crop of CROPS) {
         localStorage.setItem('na:active', JSON.stringify(f.id));
         sessionStorage.setItem('na:session', '1');
       }, farm);
-      await page.goto('/');
+      await page.goto('/#plan');
       await page.getByRole('heading', { name: "This week's plan" }).waitFor();
-      const screens: [string, string | null][] = [['Plan', null], ['Weather', null], ['Field', null], ['Money', 'Budget'], ['Money', 'Buy list'], ['Money', 'Records'], ['Money', 'Sell or store'], ['Ask', null]];
+      // Every screen: a field's four tabs (and the four views of its money), the farm's money tabs, Ask and Today.
+      const screens: [string, string | null][] = [['Plan', null], ['Weather', null], ['Field', null], ['Money', 'Budget'], ['Money', 'Buy list'], ['Money', 'Record book'], ['Money', 'Sell or store'], ['Farm money', null], ['Owed', null], ['Statement', null], ['Ask', null], ['Home', null]];
       for (const [tab, sub] of screens) {
         await nav(page, tab);
         if (sub) await page.getByRole('radio', { name: sub }).click();

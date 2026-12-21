@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Square, Volume2 } from 'lucide-react';
+import { Stop as Square, SpeakerHigh as Volume2 } from './icons';
 
 /**
  * Reads text aloud with the phone's built-in voice (no data used).
@@ -35,7 +35,7 @@ export function ListenButton({ text, label = 'Listen', compact = false }: { text
   return (
     <button
       type="button"
-      className={compact ? 'inline-flex items-center gap-1.5 rounded-full px-2 py-1 text-sm font-medium text-ink-2 hover:bg-paper hover:text-ink' : 'btn btn-ghost press w-full sm:w-auto'}
+      className={compact ? 'inline-flex items-center gap-1.5 rounded-full px-2 py-1 text-label font-medium text-ink-2 hover:bg-panel hover:text-ink' : 'btn btn-secondary press w-full sm:w-auto'}
       onClick={toggle}
       aria-pressed={speaking}
     >

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Crosshair, Footprints, Loader2, Ruler, Undo2 } from 'lucide-react';
+import { Crosshair, Footprints, CircleNotch as Loader2, Ruler, ArrowCounterClockwise as Undo2 } from '../components/icons';
 import type { CropId, Farm, Maturity, WaterSource } from '../lib/types';
 import { CROP_LIST, CROPS } from '../lib/crops';
 import { daysBetween, localToday } from '../lib/dates';
@@ -155,13 +155,13 @@ export function FarmForm({ initial, mode = initial ? 'edit' : 'new', onSave, onC
       <Field n={1} label="Where is the field?">
         <MapPicker lat={pt?.lat ?? 9.08} lng={pt?.lng ?? 8.68} hasPoint={!!pt} onChange={setPoint} boundary={boundary} measuring={measuring && !walk} onBoundary={setBoundary} position={walk?.pos ?? null} />
         <div className="mt-2 flex flex-wrap items-center gap-3">
-          <button type="button" className="btn btn-ghost px-3 py-1.5 text-sm" onClick={locate} disabled={locating}>
+          <button type="button" className="btn btn-secondary px-3 py-1.5 text-label" onClick={locate} disabled={locating}>
             {locating ? <Loader2 className="h-4 w-4 animate-spin" /> : <Crosshair className="h-4 w-4" />} I'm standing in the field
           </button>
-          <span className="text-sm text-ink-2">
+          <span className="text-label text-ink-2">
             {pt ? (
               <>
-                {placeName && <b className="font-medium text-ink">{placeName} · </b>}
+                {placeName && <b className="font-medium text-ink">{placeName}, </b>}
                 <span className="num">{pt.lat.toFixed(4)}, {pt.lng.toFixed(4)}</span>
               </>
             ) : (
@@ -169,52 +169,52 @@ export function FarmForm({ initial, mode = initial ? 'edit' : 'new', onSave, onC
             )}
           </span>
         </div>
-        {locErr && <p className="mt-1 text-sm text-clay">{locErr}</p>}
+        {locErr && <p className="mt-1 text-label text-danger">{locErr}</p>}
 
         {pt && !measuring && (
-          <div className="mt-3 flex flex-wrap items-center gap-3 rounded-xl border border-line bg-card px-3 py-2.5">
-            <Ruler className="h-4 w-4 shrink-0 text-leaf" aria-hidden />
-            <span className="min-w-0 flex-1 text-sm">
+          <div className="mt-3 flex flex-wrap items-center gap-3 rounded-xl border border-line bg-paper px-3 py-2.5">
+            <Ruler className="h-4 w-4 shrink-0 text-field" aria-hidden />
+            <span className="min-w-0 flex-1 text-label">
               {boundary.length >= 3 ? (
                 <>Measured: <b className="num">{(areaM2 / AREA_UNITS.ha).toFixed(2)} ha</b> <span className="text-ink-3">({(areaM2 / AREA_UNITS.acre).toFixed(2)} acres)</span></>
               ) : (
                 <>Not sure of the size? Most people guess wrong — and fertilizer amounts follow the guess.</>
               )}
             </span>
-            <button type="button" className="btn btn-ghost px-3 py-1.5 text-sm" onClick={startMeasuring}>
+            <button type="button" className="btn btn-secondary px-3 py-1.5 text-label" onClick={startMeasuring}>
               {boundary.length >= 3 ? 'Measure again' : 'Measure the field'}
             </button>
           </div>
         )}
 
         {measuring && (
-          <div className="mt-3 space-y-3 rounded-xl border border-sun/50 bg-sun-soft/50 p-3" aria-live="polite">
-            <p className="text-sm">
+          <div className="mt-3 space-y-3 rounded-xl border border-warning bg-warning-tint p-3" aria-live="polite">
+            <p className="text-label">
               {walk
                 ? <>Walk slowly along the edge of the field and come back to where you started. {walk.accuracy != null && <span className="text-ink-2">GPS accuracy ±{Math.round(walk.accuracy)} m{walk.accuracy > 20 ? ' — waiting for a better signal' : ''}.</span>}</>
                 : <>Tap each corner of the field on the map, going round in order. Drag a corner to adjust it.</>}
             </p>
             <div className="grid grid-cols-3 gap-2 text-center">
-              <div className="rounded-lg bg-card px-2 py-1.5"><div className="num text-lg font-medium">{(areaM2 / AREA_UNITS.ha).toFixed(2)}</div><div className="text-[11px] text-ink-3">hectares</div></div>
-              <div className="rounded-lg bg-card px-2 py-1.5"><div className="num text-lg font-medium">{(areaM2 / AREA_UNITS.acre).toFixed(2)}</div><div className="text-[11px] text-ink-3">acres</div></div>
-              <div className="rounded-lg bg-card px-2 py-1.5"><div className="num text-lg font-medium">{Math.round(areaM2 / AREA_UNITS.plot)}</div><div className="text-[11px] text-ink-3">plots (50×100 ft)</div></div>
+              <div className="rounded-lg bg-paper px-2 py-1.5"><div className="num text-lead font-medium">{(areaM2 / AREA_UNITS.ha).toFixed(2)}</div><div className="text-caption text-ink-3">hectares</div></div>
+              <div className="rounded-lg bg-paper px-2 py-1.5"><div className="num text-lead font-medium">{(areaM2 / AREA_UNITS.acre).toFixed(2)}</div><div className="text-caption text-ink-3">acres</div></div>
+              <div className="rounded-lg bg-paper px-2 py-1.5"><div className="num text-lead font-medium">{Math.round(areaM2 / AREA_UNITS.plot)}</div><div className="text-caption text-ink-3">plots (50×100 ft)</div></div>
             </div>
-            <p className="text-xs text-ink-2">{boundary.length} corner{boundary.length === 1 ? '' : 's'} · boundary {Math.round(perimeter(boundary))} m</p>
-            {crossed && <p role="alert" className="text-sm text-clay">The boundary crosses itself. Undo and tap the corners in order around the field.</p>}
-            {!crossed && areaM2 > 20 * AREA_UNITS.ha && <p className="text-sm text-sun">That's over 20 ha — larger than most single fields. Zoom in and check the corners are on this field's edges.</p>}
+            <p className="text-caption text-ink-2">{boundary.length} corner{boundary.length === 1 ? '' : 's'}, boundary {Math.round(perimeter(boundary))} m</p>
+            {crossed && <p role="alert" className="text-label text-danger">The boundary crosses itself. Undo and tap the corners in order around the field.</p>}
+            {!crossed && areaM2 > 20 * AREA_UNITS.ha && <p className="text-label text-warning">That's over 20 ha — larger than most single fields. Zoom in and check the corners are on this field's edges.</p>}
             <div className="flex flex-wrap gap-2">
               {!walk && (
-                <button type="button" className="btn btn-ghost px-3 py-1.5 text-sm" onClick={() => setBoundary((b) => b.slice(0, -1))} disabled={!boundary.length}>
+                <button type="button" className="btn btn-secondary px-3 py-1.5 text-label" onClick={() => setBoundary((b) => b.slice(0, -1))} disabled={!boundary.length}>
                   <Undo2 className="h-4 w-4" aria-hidden /> Undo
                 </button>
               )}
-              <button type="button" className="btn btn-ghost px-3 py-1.5 text-sm" onClick={walk ? stopWalking : startWalking}>
+              <button type="button" className="btn btn-secondary px-3 py-1.5 text-label" onClick={walk ? stopWalking : startWalking}>
                 <Footprints className="h-4 w-4" aria-hidden /> {walk ? 'Stop walking' : 'Walk the edge with GPS'}
               </button>
-              <button type="button" className="btn btn-primary px-4 py-1.5 text-sm" onClick={finishMeasuring} disabled={boundary.length < 3 || crossed}>
+              <button type="button" className="btn btn-primary px-4 py-1.5 text-label" onClick={finishMeasuring} disabled={boundary.length < 3 || crossed}>
                 Use {(areaM2 / AREA_UNITS.ha).toFixed(2)} ha
               </button>
-              <button type="button" className="btn px-3 py-1.5 text-sm text-ink-3 hover:text-ink" onClick={cancelMeasuring}>Cancel</button>
+              <button type="button" className="btn px-3 py-1.5 text-label text-ink-3 hover:text-ink" onClick={cancelMeasuring}>Cancel</button>
             </div>
           </div>
         )}
@@ -229,19 +229,19 @@ export function FarmForm({ initial, mode = initial ? 'edit' : 'new', onSave, onC
               role="radio"
               aria-checked={crop === c.id}
               onClick={() => setCrop(c.id)}
-              className={`rounded-xl border px-3 py-3 text-left transition-colors ${crop === c.id ? 'border-leaf bg-leaf-soft' : 'border-line bg-card hover:border-ink-3'}`}
+              className={`rounded-xl border px-3 py-3 text-left transition-colors ${crop === c.id ? 'border-field bg-field-tint' : 'border-line bg-paper hover:border-ink-3'}`}
             >
-              <div className="font-semibold">{c.name}</div>
-              <div className="text-xs text-ink-3">{c.maturityDays} days</div>
+              <div className="font-medium">{c.name}</div>
+              <div className="text-caption text-ink-3">{c.maturityDays} days</div>
             </button>
           ))}
         </div>
         <div className="mt-4 grid gap-4 sm:grid-cols-2">
-          <label className="text-sm">
+          <label className="text-label">
             <span className="mb-1 block text-ink-2">{CROPS[crop].plantingLabel}</span>
             <input className="field num" type="date" value={planting} onChange={(e) => setPlanting(e.target.value)} required />
           </label>
-          <div className="text-sm">
+          <div className="text-label">
             <span className="mb-1 block text-ink-2">Variety</span>
             <Segmented label="Variety maturity" value={maturity} onChange={setMaturity} options={[{ value: 'early', label: 'Early' }, { value: 'medium', label: 'Medium' }, { value: 'late', label: 'Late' }]} />
           </div>
@@ -250,15 +250,15 @@ export function FarmForm({ initial, mode = initial ? 'edit' : 'new', onSave, onC
 
       <Field n={3} label="Size and water">
         <div className="grid gap-4 sm:grid-cols-2">
-          <div className="text-sm">
+          <div className="text-label">
             <span className="mb-1 block text-ink-2">Field size</span>
             <div className="flex gap-2">
               <input className="field num flex-1" type="number" inputMode="decimal" min="0.01" step="0.01" value={size} onChange={(e) => setSize(e.target.value)} aria-label="Field size" />
               <Segmented label="Unit" value={unit} onChange={setUnit} options={[{ value: 'ha', label: 'ha' }, { value: 'acre', label: 'acres' }]} />
             </div>
-            {unit === 'acre' && Number.isFinite(sizeHa) && <span className="mt-1 block text-xs text-ink-3">= {sizeHa.toFixed(2)} ha</span>}
+            {unit === 'acre' && Number.isFinite(sizeHa) && <span className="mt-1 block text-caption text-ink-3">= {sizeHa.toFixed(2)} ha</span>}
           </div>
-          <div className="text-sm">
+          <div className="text-label">
             <span className="mb-1 block text-ink-2">Water</span>
             <Segmented label="Water source" value={water} onChange={setWater} options={[{ value: 'rainfed', label: 'Rain only' }, { value: 'irrigated', label: 'Can irrigate' }]} />
           </div>
@@ -271,15 +271,15 @@ export function FarmForm({ initial, mode = initial ? 'edit' : 'new', onSave, onC
 
       <div className="flex flex-wrap items-center gap-2">
         <button type="submit" className="btn btn-primary" disabled={!valid}>{nextSeason ? 'Start the new season' : initial ? 'Save changes' : 'Build my plan'}</button>
-        {onCancel && <button type="button" className="btn btn-ghost" onClick={onCancel}>Cancel</button>}
+        {onCancel && <button type="button" className="btn btn-secondary" onClick={onCancel}>Cancel</button>}
         {onDelete && (
-          <button type="button" className="btn ml-auto text-clay hover:bg-clay-soft" onClick={() => confirm(`Delete "${initial?.name}"? This removes its plan and saved data from this device.`) && onDelete()}>
+          <button type="button" className="btn ml-auto text-danger hover:bg-danger-tint" onClick={() => confirm(`Delete "${initial?.name}"? This removes its plan and saved data from this device.`) && onDelete()}>
             Delete farm
           </button>
         )}
       </div>
       {!valid && (
-        <p className="text-sm text-ink-3" role="status">
+        <p className="text-label text-ink-3" role="status">
           {!pt ? 'Place the field on the map to continue.' : dateProblem ?? sizeProblem ?? (!name.trim() ? 'Give the field a name to continue.' : '')}
         </p>
       )}
@@ -291,8 +291,8 @@ function Field({ n, label, children }: { n: number; label: string; children: Rea
   return (
     <fieldset className="space-y-3">
       <legend className="mb-3 flex items-center gap-2.5">
-        <span className="num flex h-6 w-6 items-center justify-center rounded-full bg-ink text-xs text-paper">{n}</span>
-        <span className="font-display text-xl font-semibold">{label}</span>
+        <span className="num flex h-6 w-6 items-center justify-center rounded-full bg-ink text-caption text-paper">{n}</span>
+        <span className="text-heading font-medium">{label}</span>
       </legend>
       {children}
     </fieldset>

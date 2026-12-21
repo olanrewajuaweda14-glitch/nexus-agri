@@ -1,4 +1,4 @@
-import { CalendarPlus, Share2 } from 'lucide-react';
+import { CalendarPlus, ShareNetwork as Share2 } from '../components/icons';
 import { useMemo, useState } from 'react';
 import { seasonEvents, toIcs } from '../lib/calendar';
 import type { Farm, PlanAction, Priority } from '../lib/types';
@@ -7,10 +7,9 @@ import { key, formatWindow, seasonAhead } from '../lib/engine/plan';
 import { daysBetween, shortDate, weekdayLong } from '../lib/dates';
 import { ActionCard, PRIORITY_TONE } from '../components/ActionCard';
 import { CropTimeline, WeekStrip } from '../components/charts';
-import { ErrorNote, ProgressRing, Section, Skeleton } from '../components/ui';
-import { FarmSky } from '../components/FarmSky';
+import { ErrorNote, Section, Skeleton } from '../components/ui';
+import { DayStrip } from '../components/DayStrip';
 import { CropGlyph } from '../components/CropGlyph';
-import { CountUp } from '../components/motion';
 import { ListenButton } from '../components/ListenButton';
 import { PlanTranslation } from '../components/PlanTranslation';
 import { planText } from '../lib/translate';
@@ -35,7 +34,6 @@ export function Today({ farm, ins, done, toggleDone }: Props) {
   const plan = derived.plan;
   const isDone = (a: PlanAction) => done.has(key(farm, a.id));
   const open = plan.filter((a) => !isDone(a));
-  const count = (p: Priority) => open.filter((a) => a.priority === p).length;
   const checkable = plan.filter((a) => a.checkable);
   const loading = !forecast && (weather.status === 'loading' || weather.status === 'idle');
   const ahead = stage.status === 'growing' ? seasonAhead(farm, crop, today, done).slice(0, 5) : [];
@@ -47,32 +45,32 @@ export function Today({ farm, ins, done, toggleDone }: Props) {
   return (
     <div className="space-y-8">
       <header className="card overflow-hidden">
-        {forecast && derived.spray && <FarmSky weather={forecast} spray={derived.spray} today={today} nowIso={farmNow(forecast)} />}
-        <div className="flex items-end gap-3 px-4 pt-4 sm:gap-5">
+        {forecast && derived.spray && <DayStrip weather={forecast} spray={derived.spray} today={today} nowIso={farmNow(forecast)} />}
+        <div className="flex items-end gap-3 border-t border-line-2 px-4 pt-4 sm:gap-5">
           <div className="-mb-1 shrink-0">
             <CropGlyph crop={crop} dap={stage.dap} size={92} />
           </div>
           <div className="min-w-0 pb-1">
-            <div className="eyebrow truncate">
-              {weekdayLong(today)} {shortDate(today)}
-              {farm.placeName ? ` · ${farm.placeName}` : ''}
-            </div>
-            <h1 className="mt-1 font-display text-[30px] font-semibold leading-[1.05] tracking-tight sm:text-[42px]">
+            <h1 className="text-title">
               {stage.status === 'not-planted' ? (
                 <>{crop.name}, planting in {-stage.dap} day{stage.dap === -1 ? '' : 's'}</>
               ) : stage.status === 'mature' ? (
                 <>{crop.name} is mature</>
               ) : (
                 <>
-                  {crop.name}, day <span className="num font-medium"><CountUp value={stage.dap} /></span>
+                  {crop.name}, day <span className="num">{stage.dap}</span>
                 </>
               )}
             </h1>
+            <p className="mt-1 truncate text-label text-ink-2">
+              {weekdayLong(today)} {shortDate(today)}
+              {farm.placeName ? `, ${farm.placeName}` : ''}
+            </p>
           </div>
         </div>
         <div className="space-y-4 px-4 pb-4 pt-3">
-          <p className="max-w-xl text-[15px] text-ink-2">
-            <strong className="font-semibold text-ink">{stage.name}.</strong> {stage.note}
+          <p className="max-w-xl text-body text-ink-2">
+            <strong className="font-medium text-ink">{stage.name}.</strong> {stage.note}
             {stage.nextName && stage.daysToNext != null && stage.status === 'growing' && (
               <> {stage.nextName} in about {stage.daysToNext} day{stage.daysToNext === 1 ? '' : 's'}.</>
             )}
@@ -91,12 +89,7 @@ export function Today({ farm, ins, done, toggleDone }: Props) {
         aside={
           !loading && plan.length > 0 ? (
             <span className="flex items-center gap-3">
-              <span className="hidden sm:inline">
-                {count('now') > 0 && <b className="font-semibold text-clay">{count('now')} now</b>}
-                {count('now') > 0 && count('week') > 0 && ' · '}
-                {count('week') > 0 && <span>{count('week')} this week</span>}
-              </span>
-              {checkable.length > 0 && <ProgressRing done={checkable.length - checkable.filter((a) => !isDone(a)).length} total={checkable.length} />}
+              {checkable.length > 0 && <span className="num text-ink-2">{checkable.length - checkable.filter((a) => !isDone(a)).length} of {checkable.length} jobs done this week</span>}
             </span>
           ) : null
         }
@@ -108,7 +101,7 @@ export function Today({ farm, ins, done, toggleDone }: Props) {
             <Skeleton className="h-[74px]" />
           </div>
         ) : plan.length === 0 ? (
-          <div className="card p-5 text-[15px] text-ink-2">
+          <div className="card p-5 text-body text-ink-2">
             {stage.status === 'mature'
               ? 'No more field jobs this season. Finish your harvest records above, then start the next season.'
               : 'Nothing scheduled this week. A walk through the field to check for pests and weeds is still worth it.'}
@@ -120,12 +113,12 @@ export function Today({ farm, ins, done, toggleDone }: Props) {
               const items = plan.filter((a) => a.priority === p).sort((x, y) => Number(isDone(x)) - Number(isDone(y)));
               if (!items.length) return null;
               return (
-                <div key={p} className="stagger space-y-2">
-                  <h3 className={`eyebrow w-fit rounded px-1.5 py-0.5 ${PRIORITY_TONE[p].chip}`}>{PRIORITY_TONE[p].label}</h3>
+                <div key={p} className="space-y-2">
+                  <h3 className={`text-label font-medium ${PRIORITY_TONE[p].text}`}>
+                    {PRIORITY_TONE[p].label} <span className="num font-normal text-ink-3">{items.length}</span>
+                  </h3>
                   {items.map((a, i) => (
-                    <div key={a.id} style={{ ['--i' as string]: i + 1 }}>
-                      <ActionCard action={a} farm={farm} offsetSec={offsetSec} done={isDone(a)} onToggle={() => toggleDone(key(farm, a.id))} defaultOpen={p === 'now' && i === 0 && !isDone(a)} />
-                    </div>
+                    <ActionCard key={a.id} action={a} farm={farm} offsetSec={offsetSec} done={isDone(a)} onToggle={() => toggleDone(key(farm, a.id))} defaultOpen={p === 'now' && i === 0 && !isDone(a)} />
                   ))}
                 </div>
               );
@@ -136,13 +129,13 @@ export function Today({ farm, ins, done, toggleDone }: Props) {
       </Section>
 
       {forecast && derived.spray && (
-        <Section title="Next 8 days" id="week" aside={<span>rain mm · chance · high/low</span>}>
+        <Section title="Next 8 days" id="week" aside={<span>rain in mm, chance, high and low</span>}>
           <div className="card p-3">
             <WeekStrip weather={forecast} today={today} spray={derived.spray} />
-            <p className="mt-2 border-t border-line-2 px-1 pt-3 text-sm text-ink-2">
-              <span className="mr-1.5 inline-block h-1.5 w-1.5 rounded-full bg-leaf align-middle" aria-hidden />
+            <p className="mt-2 border-t border-line-2 px-1 pt-3 text-label text-ink-2">
+              <span className="mr-1.5 inline-block h-1.5 w-1.5 rounded-full bg-field align-middle" aria-hidden />
               {derived.spray.next ? (
-                <>Next spray window <b className="font-semibold text-ink">{formatWindow(derived.spray.next, today)}</b></>
+                <>Next spray window <b className="font-medium text-ink">{formatWindow(derived.spray.next, today)}</b></>
               ) : (
                 <>No safe spray window in the next 72 hours.</>
               )}
@@ -153,14 +146,14 @@ export function Today({ farm, ins, done, toggleDone }: Props) {
 
       {ahead.length > 0 && (
         <Section title="Later this season" id="ahead">
-          <ol className="card stagger divide-y divide-line-2">
+          <ol className="card divide-y divide-line-2">
             {ahead.map((t, idx) => {
               const inDays = daysBetween(today, t.start);
               return (
                 <li key={t.id} className="flex items-baseline gap-4 px-4 py-3" style={{ ['--i' as string]: idx }}>
-                  <span className="num w-16 shrink-0 text-sm text-ink-2">{shortDate(t.start)}</span>
-                  <span className="min-w-0 flex-1 text-[15px]">{t.title}</span>
-                  <span className="shrink-0 text-xs text-ink-3">in {inDays < 14 ? `${inDays} days` : `${Math.round(inDays / 7)} weeks`}</span>
+                  <span className="num w-16 shrink-0 text-label text-ink-2">{shortDate(t.start)}</span>
+                  <span className="min-w-0 flex-1 text-body">{t.title}</span>
+                  <span className="shrink-0 text-caption text-ink-3">in {inDays < 14 ? `${inDays} days` : `${Math.round(inDays / 7)} weeks`}</span>
                 </li>
               );
             })}
@@ -173,17 +166,17 @@ export function Today({ farm, ins, done, toggleDone }: Props) {
           <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
             {open.length > 0 && <ListenButton text={spokenPlan(ins, open)} label="Listen to this week's plan" />}
             {open.length > 0 && (
-              <button type="button" className="btn btn-ghost press w-full sm:w-auto" onClick={() => sharePlan(farm, ins, open)}>
+              <button type="button" className="btn btn-secondary press w-full sm:w-auto" onClick={() => sharePlan(farm, ins, open)}>
                 <Share2 className="h-4 w-4" aria-hidden /> Send this plan on WhatsApp
               </button>
             )}
             {stage.status !== 'mature' && (
-              <button type="button" className="btn btn-ghost press w-full sm:w-auto" onClick={() => setCalNote(saveSeasonCalendar(farm, ins, done))}>
+              <button type="button" className="btn btn-secondary press w-full sm:w-auto" onClick={() => setCalNote(saveSeasonCalendar(farm, ins, done))}>
                 <CalendarPlus className="h-4 w-4" aria-hidden /> Put the season in my calendar
               </button>
             )}
           </div>
-          {calNote && <p role="status" className="text-sm text-ink-2">{calNote}</p>}
+          {calNote && <p role="status" className="text-label text-ink-2">{calNote}</p>}
         </div>
       )}
     </div>
@@ -196,20 +189,20 @@ function SeasonWrapUp({ farm, cropName }: { farm: Farm; cropName: string }) {
   const budget = load(KEYS.budget(`${farm.id}:${farm.crop}`), CROPS[farm.crop].exampleBudget);
   const s = summarize(loadRecords(farm), budget, farm.sizeHa);
   return (
-    <section className="card space-y-4 border-leaf/40 bg-leaf-soft/40 p-4" aria-labelledby="wrapup-h">
+    <section className="card space-y-4 border-field bg-field-tint p-4" aria-labelledby="wrapup-h">
       <div>
-        <h2 id="wrapup-h" className="font-display text-xl font-semibold">{cropName} season: wrapping up</h2>
-        <p className="mt-1 text-[15px] text-ink-2">
+        <h2 id="wrapup-h" className="text-heading">{cropName} season: wrapping up</h2>
+        <p className="mt-1 text-body text-ink-2">
           Record your harvest and sales, then start the next season. This season's totals are kept as your farm's track record.
         </p>
       </div>
-      <dl className="grid grid-cols-3 gap-3 text-sm">
-        <div><dt className="text-ink-3">Harvested</dt><dd className="num text-lg font-medium">{s.harvestedKg > 0 ? `${(s.harvestedKg / 1000).toFixed(2)} t` : '—'}</dd></div>
-        <div><dt className="text-ink-3">Spent</dt><dd className="num text-lg font-medium">{naira(s.spent, true)}</dd></div>
-        <div><dt className="text-ink-3">Sales</dt><dd className="num text-lg font-medium">{naira(s.sales, true)}</dd></div>
+      <dl className="grid grid-cols-3 gap-3 text-label">
+        <div><dt className="text-ink-3">Harvested</dt><dd className="num text-lead font-medium">{s.harvestedKg > 0 ? `${(s.harvestedKg / 1000).toFixed(2)} t` : '—'}</dd></div>
+        <div><dt className="text-ink-3">Spent</dt><dd className="num text-lead font-medium">{naira(s.spent, true)}</dd></div>
+        <div><dt className="text-ink-3">Sales</dt><dd className="num text-lead font-medium">{naira(s.sales, true)}</dd></div>
       </dl>
       <div className="flex flex-wrap gap-2">
-        <button type="button" className="btn btn-ghost press" onClick={() => go('money', { money: 'records' })}>Record harvest or sales</button>
+        <button type="button" className="btn btn-secondary press" onClick={() => go('money', { money: 'records' })}>Record harvest or sales</button>
         <button type="button" className="btn btn-primary press" onClick={startSeason}>Start next season</button>
       </div>
     </section>
@@ -238,7 +231,7 @@ function ForecastNotice({ ins }: { ins: Insights }) {
   }
   if (weather.stale && weather.savedAt) {
     return (
-      <p className="rounded-lg bg-sun-soft px-3 py-2 text-sm text-ink">
+      <p className="rounded-lg bg-warning-tint px-3 py-2 text-label text-ink">
         Offline — using the forecast saved {new Date(weather.savedAt).toLocaleString('en-GB', { weekday: 'short', hour: 'numeric', minute: '2-digit' })}. Refresh when you have signal.
       </p>
     );

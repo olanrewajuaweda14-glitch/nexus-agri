@@ -1,6 +1,6 @@
 import { useState } from 'react';
-import { ArrowLeft, Download, Share2, Upload } from 'lucide-react';
-import { backupFileName, collectBackup, LAST_BACKUP_KEY, parseBackup, restoreBackup, type Backup as BackupFile, type BackupSummary } from '../lib/backup';
+import { ArrowLeft, DownloadSimple as Download, ShareNetwork as Share2, UploadSimple as Upload } from '../components/icons';
+import { backupFileName, collectBackup, describeSummary, LAST_BACKUP_KEY, parseBackup, restoreBackup, type Backup as BackupFile, type BackupSummary } from '../lib/backup';
 import { load, save } from '../lib/storage';
 import { Logo } from '../components/Logo';
 
@@ -71,21 +71,21 @@ export function Backup({ onBack }: { onBack: () => void }) {
     <div className="mx-auto max-w-2xl space-y-8 px-4 pb-16 pt-6 sm:px-6">
       <div className="flex items-center justify-between">
         <Logo />
-        <button type="button" className="btn btn-ghost px-3 py-1.5 text-sm" onClick={onBack}>
+        <button type="button" className="btn btn-secondary px-3 py-1.5 text-label" onClick={onBack}>
           <ArrowLeft className="h-4 w-4" aria-hidden /> Back
         </button>
       </div>
       <header>
-        <h1 className="font-display text-3xl font-semibold tracking-tight sm:text-4xl">Back up or move to a new phone</h1>
-        <p className="mt-2 text-[15px] text-ink-2">
+        <h1 className="text-title ">Back up or move to a new phone</h1>
+        <p className="mt-2 text-body text-ink-2">
           Your fields, plans, ticked jobs, budgets, record books, past seasons and water log are saved only on this phone. A backup puts all of it in one small file.
         </p>
       </header>
 
       <section className="card space-y-4 p-4" aria-labelledby="save-h">
         <div>
-          <h2 id="save-h" className="font-display text-xl font-semibold">Save a backup</h2>
-          <p className="mt-1 text-sm text-ink-2">Last backup: <b className="font-medium text-ink">{ago(last)}</b></p>
+          <h2 id="save-h" className="text-heading">Save a backup</h2>
+          <p className="mt-1 text-label text-ink-2">Last backup: <b className="font-medium text-ink">{ago(last)}</b></p>
         </div>
         <div className="flex flex-wrap gap-2">
           {canShareFiles && (
@@ -93,29 +93,28 @@ export function Backup({ onBack }: { onBack: () => void }) {
               <Share2 className="h-4 w-4" aria-hidden /> Send to WhatsApp or Drive
             </button>
           )}
-          <button type="button" className={`btn press ${canShareFiles ? 'btn-ghost' : 'btn-primary'}`} onClick={download}>
+          <button type="button" className={`btn press ${canShareFiles ? 'btn-secondary' : 'btn-primary'}`} onClick={download}>
             <Download className="h-4 w-4" aria-hidden /> Download backup file
           </button>
         </div>
-        {note && <p role="status" className="rounded-lg bg-leaf-soft/60 px-3 py-2 text-sm">{note}</p>}
+        {note && <p role="status" className="rounded-lg bg-field-tint px-3 py-2 text-label">{note}</p>}
       </section>
 
       <section className="card space-y-4 p-4" aria-labelledby="restore-h">
         <div>
-          <h2 id="restore-h" className="font-display text-xl font-semibold">Restore from a backup</h2>
-          <p className="mt-1 text-sm text-ink-2">On a new phone: open this page, choose the backup file, and everything comes back.</p>
+          <h2 id="restore-h" className="text-heading">Restore from a backup</h2>
+          <p className="mt-1 text-label text-ink-2">On a new phone: open this page, choose the backup file, and everything comes back.</p>
         </div>
-        <label className="btn btn-ghost press w-fit cursor-pointer">
+        <label className="btn btn-secondary press w-fit cursor-pointer">
           <Upload className="h-4 w-4" aria-hidden /> Choose backup file
           <input type="file" accept=".json,application/json" className="sr-only" onChange={(e) => choose(e.target.files?.[0])} aria-label="Backup file" />
         </label>
-        {error && <p role="alert" className="text-sm text-clay">{error}</p>}
+        {error && <p role="alert" className="text-label text-danger">{error}</p>}
         {pending && (
-          <div className="space-y-3 rounded-xl bg-paper p-3 text-sm">
+          <div className="space-y-3 rounded-xl bg-panel p-3 text-label">
             <p>
               Backup from <b>{pending.summary.exportedAt ? new Date(pending.summary.exportedAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : 'an unknown date'}</b>:{' '}
-              {pending.summary.farms.length} field{pending.summary.farms.length === 1 ? '' : 's'} ({pending.summary.farms.join(', ')}), {pending.summary.records} record-book entr{pending.summary.records === 1 ? 'y' : 'ies'}
-              {pending.summary.pastSeasons > 0 && `, ${pending.summary.pastSeasons} past season${pending.summary.pastSeasons === 1 ? '' : 's'}`}.
+              {describeSummary(pending.summary)}.
             </p>
             <button type="button" className="btn btn-primary press" onClick={restore}>Replace this phone's data with this backup</button>
           </div>
@@ -124,3 +123,4 @@ export function Backup({ onBack }: { onBack: () => void }) {
     </div>
   );
 }
+
