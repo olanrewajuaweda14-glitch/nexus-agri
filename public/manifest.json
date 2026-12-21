@@ -1,11 +1,11 @@
 {
   "name": "Nexus Agri",
   "short_name": "Nexus Agri",
-  "description": "Your farm's week: crop jobs, animal health, the store and the money, worked out from live weather and your own records.",
+  "description": "What your farm needs this week: crop jobs timed by the forecast, animal health, the store, and the farm's book of money, savings and debts.",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#f4f6f1",
-  "theme_color": "#0f3d24",
+  "background_color": "#ffffff",
+  "theme_color": "#ffffff",
   "icons": [
     {
       "src": "/icon.svg",

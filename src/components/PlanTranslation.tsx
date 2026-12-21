@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Languages, Loader2, Share2 } from 'lucide-react';
+import { Translate as Languages, CircleNotch as Loader2, ShareNetwork as Share2 } from './icons';
 import type { Farm, PlanAction, Priority } from '../lib/types';
 import { aiStatus, ApiError, requestTranslation, type AiStatus } from '../lib/data/api';
 import { acceptTranslation, contentHash, langLabel, TRANSLATE_LANGS, translatedMessage, type PlanText } from '../lib/translate';
@@ -90,13 +90,13 @@ export function PlanTranslation({ farm, text, open }: { farm: Farm; text: PlanTe
   const label = busy ? null : current ? (shown ? 'Hide' : 'Show') : outdated ? 'Translate again' : 'Translate';
 
   return (
-    <section className="card overflow-hidden [animation:rise_500ms_var(--ease-out)_both]" aria-label="This week's plan in your language">
+    <section className="card overflow-hidden" aria-label="This week's plan in your language">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2.5 p-3">
         <span className="flex min-w-0 items-center gap-3">
-          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-leaf-soft text-leaf">
+          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-field-tint text-field">
             <Languages className="h-4 w-4" aria-hidden />
           </span>
-          <span id={`tr-label-${farm.id}`} className="text-sm font-medium">Read this plan in your language</span>
+          <span id={`tr-label-${farm.id}`} className="text-label font-medium">Read this plan in your language</span>
         </span>
         <div className="flex w-full items-center gap-2 sm:ml-auto sm:w-auto">
           <select
@@ -116,7 +116,7 @@ export function PlanTranslation({ farm, text, open }: { farm: Farm; text: PlanTe
           </select>
           <button
             type="button"
-            className={`btn press shrink-0 ${current ? 'btn-ghost' : 'btn-primary'}`}
+            className={`btn press shrink-0 ${current ? 'btn-secondary' : 'btn-primary'}`}
             disabled={busy}
             aria-expanded={current ? shown : undefined}
             onClick={() => (current ? show(!shown) : translate())}
@@ -132,7 +132,7 @@ export function PlanTranslation({ farm, text, open }: { farm: Farm; text: PlanTe
         </div>
       </div>
       {error && (
-        <p role="alert" className="border-t border-line-2 px-4 py-3 text-sm text-clay">
+        <p role="alert" className="border-t border-line-2 px-4 py-3 text-label text-danger">
           {error}
         </p>
       )}
@@ -141,7 +141,7 @@ export function PlanTranslation({ farm, text, open }: { farm: Farm; text: PlanTe
           {current ? (
             <TranslatedPlan farm={farm} saved={current} open={open} lang={lang} />
           ) : outdated ? (
-            <p className="border-t border-line-2 px-4 py-3 text-sm text-ink-2">
+            <p className="border-t border-line-2 px-4 py-3 text-label text-ink-2">
               The plan has changed since the last {langLabel(lang)} translation, so it is hidden rather than show old timings. Tap “Translate again”.
             </p>
           ) : (
@@ -165,25 +165,25 @@ function TranslatedPlan({ farm, saved, open, lang }: { farm: Farm; saved: Saved;
   return (
     <div className="space-y-4 border-t border-line-2 px-4 pb-4 pt-3">
       <div lang={lang} className="space-y-4">
-        <p className="text-lg font-bold leading-snug">{t.heading}</p>
+        <p className="text-lead font-medium leading-snug">{t.heading}</p>
         {(['now', 'week', 'watch'] as Priority[]).map((p) => {
           const items = open.filter((a) => a.priority === p && byId.has(a.id));
           if (!items.length) return null;
           return (
             <div key={p} className="space-y-2.5">
-              <h4 className={`eyebrow w-fit rounded px-1.5 py-0.5 ${PRIORITY_TONE[p].chip}`}>{t.labels[p]}</h4>
+              <h4 className={`text-label font-medium ${PRIORITY_TONE[p].text}`}>{t.labels[p]}</h4>
               <ul className="space-y-3">
                 {items.map((a) => {
                   const i = byId.get(a.id)!;
                   return (
                     <li key={a.id} className="flex gap-3">
-                      <span className={`mt-2 h-2 w-2 shrink-0 rounded-full ${PRIORITY_TONE[p].rail}`} aria-hidden />
+                      <span className={`mt-2 h-2 w-2 shrink-0 rounded-full bg-current ${PRIORITY_TONE[p].text}`} aria-hidden />
                       <div className="min-w-0">
-                        <p className="font-bold leading-snug">{i.title}</p>
-                        <p className="text-sm text-ink-2">{i.when}</p>
-                        {i.how && <p className="mt-1 text-[15px] leading-relaxed">{i.how}</p>}
+                        <p className="font-medium leading-snug">{i.title}</p>
+                        <p className="text-label text-ink-2">{i.when}</p>
+                        {i.how && <p className="mt-1 text-body leading-relaxed">{i.how}</p>}
                         {kept.has(a.id) && (
-                          <p lang="en" className="mt-1 text-xs text-ink-3">
+                          <p lang="en" className="mt-1 text-caption text-ink-3">
                             Kept in English: the translation changed a figure.
                           </p>
                         )}
@@ -196,10 +196,10 @@ function TranslatedPlan({ farm, saved, open, lang }: { farm: Farm; saved: Saved;
           );
         })}
       </div>
-      <button type="button" className="btn btn-ghost press" onClick={share}>
+      <button type="button" className="btn btn-secondary press" onClick={share}>
         <Share2 className="h-4 w-4" aria-hidden /> Send this on WhatsApp
       </button>
-      <p className="text-xs leading-relaxed text-ink-3">
+      <p className="text-caption leading-relaxed text-ink-3">
         Translated by AI from the English plan. Every figure is checked against the English; a job whose numbers changed stays in English. Ticked jobs are left out.
       </p>
     </div>

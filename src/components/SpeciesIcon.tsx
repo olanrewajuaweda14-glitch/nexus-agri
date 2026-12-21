@@ -1,4 +1,4 @@
-import { Bird, Egg, Fish, PawPrint } from 'lucide-react';
+import { Bird, Egg, Fish, PawPrint } from './icons';
 import type { SpeciesId } from '../lib/livestock';
 
 /** Lucide has no goat, sheep, pig or cow, so those share the paw print. */

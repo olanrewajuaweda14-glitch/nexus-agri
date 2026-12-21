@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { ArrowLeft, CircleCheck, CloudRain, Coins, Droplets, Egg, HandCoins, HeartCrack, Warehouse, X } from 'lucide-react';
+import { ArrowLeft, CheckCircle as CircleCheck, CloudRain, Coins, Drop as Droplets, Egg, HandCoins, HeartBreak as HeartCrack, Warehouse } from '../components/icons';
 import type { Farm } from '../lib/types';
 import type { Insights } from '../lib/useInsights';
 import type { AgendaItem } from '../lib/agenda';
@@ -7,12 +7,12 @@ import type { WaterLogEntry } from '../lib/engine/water';
 import { addDays, localToday } from '../lib/dates';
 import { naira } from '../lib/format';
 import { headCount, SPECIES, type AnimalGroup } from '../lib/livestock';
-import { addRecord, removeRecord } from '../lib/records';
-import type { MoneyCat } from '../lib/ledger';
 import { balance, newId, qtyText, unitText, type StockCategory } from '../lib/stock';
 import { useHub } from '../lib/hub';
-import { AgendaList } from './Agenda';
-import { NumberInput } from './ui';
+import type { Debt } from '../lib/moni';
+import { fileMoney, partNote, SALE_LABEL, SPEND, suggestPart, type SaleChip, type SpendChip } from '../lib/fileMoney';
+import { AgendaList } from '../components/Agenda';
+import { NumberInput } from '../components/ui';
 
 import type { RecordKind as Kind } from '../lib/nav';
 export interface Saved {
@@ -35,18 +35,21 @@ const TITLE: Record<Kind, string> = {
  * One place to write down anything that happened on the farm, in a few taps.
  * Each entry goes where the rest of the app already looks for it (the flock's
  * log, the field's record book, the water balance, the store), so nothing is
- * typed twice.
+ * typed twice. It is a page of its own, not a pop-up, so the phone's Back
+ * button and the browser's history behave as people expect.
  */
-export function RecordSheet({ farms, insights, agenda, done, toggleDone, onClose, onSaved, onOpenStore, initialKind }: {
+export function RecordPage({ farms, insights, agenda, done, toggleDone, onSaved, onOpenStore, initialKind, initialCredit = false }: {
   farms: Farm[];
   insights: Record<string, Insights>;
   agenda: AgendaItem[];
   done: Set<string>;
   toggleDone: (k: string) => void;
-  onClose: () => void;
+  /** Called once an entry is saved; the shell shows the undo bar and goes back. */
   onSaved: (s: Saved) => void;
   onOpenStore: () => void;
   initialKind?: Kind;
+  /** Open the money form on "on credit". */
+  initialCredit?: boolean;
 }) {
   const hub = useHub();
   const [kind, setKind] = useState<Kind | null>(initialKind ?? null);
@@ -54,31 +57,23 @@ export function RecordSheet({ farms, insights, agenda, done, toggleDone, onClose
   const groups = hub.groups.filter((g) => !g.closed);
   const layers = groups.filter((g) => SPECIES[g.species].eggs);
   const jobs = agenda.filter((a) => a.when !== 'later');
+  const first = useRef(true);
 
   useEffect(() => {
+    // Focus the first control when a form opens, not on arrival, so the page
+    // heading is what a screen reader announces first.
+    if (first.current) {
+      first.current = false;
+      if (!initialKind) return;
+    }
     panel.current?.querySelector<HTMLElement>('button, input, select')?.focus();
-  }, [kind]);
-  useEffect(() => {
-    const h = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
-    window.addEventListener('keydown', h);
-    const prev = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    return () => {
-      window.removeEventListener('keydown', h);
-      document.body.style.overflow = prev;
-    };
-  }, [onClose]);
-
-  const saved = (s: Saved) => {
-    onSaved(s);
-    onClose();
-  };
+  }, [kind, initialKind]);
 
   const tiles: { kind: Kind; Icon: typeof Egg; hint: string; show: boolean }[] = [
     { kind: 'eggs', Icon: Egg, hint: layers.length === 1 ? layers[0].name : `${layers.length} flocks`, show: layers.length > 0 },
     { kind: 'loss', Icon: HeartCrack, hint: 'Deaths and their cause', show: groups.length > 0 },
-    { kind: 'spent', Icon: Coins, hint: 'Feed, fertilizer, labour…', show: true },
-    { kind: 'received', Icon: HandCoins, hint: 'Sales of crops, animals, eggs', show: true },
+    { kind: 'spent', Icon: Coins, hint: 'Paid now or on credit', show: true },
+    { kind: 'received', Icon: HandCoins, hint: 'Sales, paid now or on credit', show: true },
     { kind: 'rain', Icon: CloudRain, hint: 'From your rain gauge', show: farms.length > 0 },
     { kind: 'water', Icon: Droplets, hint: 'Irrigation', show: farms.length > 0 },
     { kind: 'store', Icon: Warehouse, hint: hub.stock.length ? 'Bought or used' : 'Start your store list', show: true },
@@ -86,40 +81,32 @@ export function RecordSheet({ farms, insights, agenda, done, toggleDone, onClose
   ];
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center sm:items-center" role="dialog" aria-modal="true" aria-label="Record">
-      <div className="absolute inset-0 bg-forest/55 [animation:fade_200ms_ease_both]" onClick={onClose} aria-hidden />
-      <div
-        ref={panel}
-        className="relative max-h-[92dvh] w-full overflow-y-auto rounded-t-3xl bg-paper px-4 pb-[calc(env(safe-area-inset-bottom)+1.25rem)] pt-3 shadow-2xl [animation:sheet-up_280ms_var(--ease-out)_both] sm:w-[min(560px,92vw)] sm:rounded-3xl sm:px-6 sm:pb-6"
-      >
-        <div className="mx-auto mb-2 h-1.5 w-10 rounded-full bg-line sm:hidden" aria-hidden />
-        <div className="flex items-center gap-2 pb-3">
-          {kind ? (
-            <button type="button" onClick={() => setKind(null)} className="rounded-full p-2 hover:bg-card" aria-label="Back to all">
-              <ArrowLeft className="h-5 w-5" aria-hidden />
-            </button>
-          ) : null}
-          <h2 className="flex-1 text-[22px] font-bold">{kind ? TITLE[kind] : 'What happened?'}</h2>
-          <button type="button" onClick={onClose} className="rounded-full p-2 hover:bg-card" aria-label="Close">
-            <X className="h-5 w-5" aria-hidden />
+    <section aria-label="Record" className="mx-auto max-w-xl space-y-6">
+      <header className="flex items-center gap-2">
+        {kind && (
+          <button type="button" onClick={() => setKind(null)} className="-ml-2 rounded-full p-2 hover:bg-panel" aria-label="Back to all">
+            <ArrowLeft className="h-5 w-5" aria-hidden />
           </button>
-        </div>
+        )}
+        <h1 className="flex-1 text-title">{kind ? TITLE[kind] : 'What happened?'}</h1>
+      </header>
 
+      <div ref={panel}>
         {!kind && (
-          <ul className="grid grid-cols-2 gap-2.5">
+          <ul className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
             {tiles.filter((t) => t.show).map(({ kind: k, Icon, hint }) => (
               <li key={k}>
                 <button
                   type="button"
-                  onClick={() => (k === 'store' && !hub.stock.length ? (onClose(), onOpenStore()) : setKind(k))}
-                  className="press flex h-full min-h-[92px] w-full flex-col items-start gap-2 rounded-2xl border border-line bg-card p-3.5 text-left hover:border-leaf"
+                  onClick={() => (k === 'store' && !hub.stock.length ? onOpenStore() : setKind(k))}
+                  className="press flex h-full min-h-[104px] w-full flex-col items-start gap-2.5 rounded-card border border-line bg-paper p-3.5 text-left transition-colors duration-150 hover:border-field"
                 >
-                  <span className="flex h-9 w-9 items-center justify-center rounded-full bg-leaf-soft text-leaf">
+                  <span className="flex h-9 w-9 items-center justify-center rounded-full bg-field-tint text-field">
                     <Icon className="h-5 w-5" aria-hidden />
                   </span>
                   <span>
-                    <span className="block font-bold leading-tight">{TITLE[k]}</span>
-                    <span className="block text-[13px] leading-snug text-ink-3">{hint}</span>
+                    <span className="block font-medium leading-tight">{TITLE[k]}</span>
+                    <span className="block text-caption leading-snug text-ink-2">{hint}</span>
                   </span>
                 </button>
               </li>
@@ -127,47 +114,51 @@ export function RecordSheet({ farms, insights, agenda, done, toggleDone, onClose
           </ul>
         )}
 
-        {kind === 'eggs' && <EggsForm groups={layers} onSaved={saved} />}
-        {kind === 'loss' && <LossForm groups={groups} onSaved={saved} />}
-        {kind === 'spent' && <MoneyForm dir="out" farms={farms} groups={groups} onSaved={saved} />}
-        {kind === 'received' && <MoneyForm dir="in" farms={farms} groups={groups} onSaved={saved} />}
-        {(kind === 'rain' || kind === 'water') && <WaterForm kind={kind} farms={farms} insights={insights} onSaved={saved} />}
-        {kind === 'store' && <StoreForm farms={farms} groups={groups} onSaved={saved} />}
-        {kind === 'job' && (
-          <div className="space-y-3">
-            <p className="text-ink-2">Tick what you have done. Tap a job to open it.</p>
-            <AgendaList items={jobs} farms={farms} done={done} toggleDone={toggleDone} label="Jobs this week" />
+        {kind && (
+          <div className="rounded-card border border-line bg-paper p-4 sm:p-5">
+            {kind === 'eggs' && <EggsForm groups={layers} onSaved={onSaved} />}
+            {kind === 'loss' && <LossForm groups={groups} onSaved={onSaved} />}
+            {kind === 'spent' && <MoneyForm dir="out" farms={farms} groups={groups} onSaved={onSaved} credit={initialCredit && kind === initialKind} />}
+            {kind === 'received' && <MoneyForm dir="in" farms={farms} groups={groups} onSaved={onSaved} credit={initialCredit && kind === initialKind} />}
+            {(kind === 'rain' || kind === 'water') && <WaterForm kind={kind} farms={farms} insights={insights} onSaved={onSaved} />}
+            {kind === 'store' && <StoreForm farms={farms} groups={groups} onSaved={onSaved} />}
+            {kind === 'job' && (
+              <div className="space-y-3">
+                <p className="text-ink-2">Tick what you have done. Tap a job to open it.</p>
+                <AgendaList items={jobs} farms={farms} done={done} toggleDone={toggleDone} label="Jobs this week" />
+              </div>
+            )}
           </div>
         )}
       </div>
-    </div>
+    </section>
   );
 }
 
 /* --------------------------------- Bits ---------------------------------- */
 
-function Field({ label, children, note }: { label: string; children: ReactNode; note?: ReactNode }) {
+export function Field({ label, children, note }: { label: string; children: ReactNode; note?: ReactNode }) {
   return (
     <label className="block">
-      <span className="mb-1 block font-bold">{label}</span>
+      <span className="mb-1 block font-medium">{label}</span>
       {children}
-      {note && <span className="mt-1 block text-sm text-ink-3">{note}</span>}
+      {note && <span className="mt-1 block text-label text-ink-3">{note}</span>}
     </label>
   );
 }
 
-function Day({ value, onChange }: { value: string; onChange: (d: string) => void }) {
+export function Day({ value, onChange }: { value: string; onChange: (d: string) => void }) {
   const today = localToday();
   const yesterday = addDays(today, -1);
   return (
     <fieldset>
-      <legend className="mb-1 font-bold">When</legend>
+      <legend className="mb-1 font-medium">When</legend>
       <div className="flex flex-wrap items-center gap-2">
         {[
           { d: today, label: 'Today' },
           { d: yesterday, label: 'Yesterday' },
         ].map((o) => (
-          <button key={o.d} type="button" aria-pressed={value === o.d} onClick={() => onChange(o.d)} className={`rounded-full border-2 px-3.5 py-1.5 font-bold ${value === o.d ? 'border-leaf bg-leaf-soft' : 'border-line bg-card'}`}>
+          <button key={o.d} type="button" aria-pressed={value === o.d} onClick={() => onChange(o.d)} className={`rounded-full border-2 px-3.5 py-1.5 font-medium ${value === o.d ? 'border-field bg-field-tint' : 'border-line bg-paper'}`}>
             {o.label}
           </button>
         ))}
@@ -177,13 +168,13 @@ function Day({ value, onChange }: { value: string; onChange: (d: string) => void
   );
 }
 
-function Chips<T extends string>({ label, value, options, onChange }: { label: string; value: T | null; options: { value: T; label: string }[]; onChange: (v: T) => void }) {
+export function Chips<T extends string>({ label, value, options, onChange }: { label: string; value: T | null; options: { value: T; label: string }[]; onChange: (v: T) => void }) {
   return (
     <fieldset>
-      <legend className="mb-1 font-bold">{label}</legend>
+      <legend className="mb-1 font-medium">{label}</legend>
       <div className="flex flex-wrap gap-2" role="radiogroup" aria-label={label}>
         {options.map((o) => (
-          <button key={o.value} type="button" role="radio" aria-checked={value === o.value} onClick={() => onChange(o.value)} className={`rounded-full border-2 px-3.5 py-1.5 font-bold ${value === o.value ? 'border-leaf bg-leaf-soft' : 'border-line bg-card'}`}>
+          <button key={o.value} type="button" role="radio" aria-checked={value === o.value} onClick={() => onChange(o.value)} className={`rounded-full border-2 px-3.5 py-1.5 font-medium ${value === o.value ? 'border-field bg-field-tint' : 'border-line bg-paper'}`}>
             {o.label}
           </button>
         ))}
@@ -192,20 +183,20 @@ function Chips<T extends string>({ label, value, options, onChange }: { label: s
   );
 }
 
-function Naira({ value, onChange, label }: { value: number; onChange: (n: number) => void; label: string }) {
+export function Naira({ value, onChange, label }: { value: number; onChange: (n: number) => void; label: string }) {
   return (
     <span className="relative block">
-      <span className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-lg text-ink-3">₦</span>
-      <NumberInput className="field num py-3 pl-8 text-xl font-bold" grouped value={value} onChange={onChange} aria-label={label} />
+      <span className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-lead text-ink-3">₦</span>
+      <NumberInput className="field num py-3 pl-8 text-figure font-medium" grouped value={value} onChange={onChange} aria-label={label} />
     </span>
   );
 }
 
-function Actions({ error }: { error: string | null }) {
+export function Actions({ error }: { error: string | null }) {
   return (
     <>
-      {error && <p role="alert" className="text-clay">{error}</p>}
-      <button type="submit" className="btn btn-primary press w-full py-3 text-base">Save</button>
+      {error && <p role="alert" className="text-danger">{error}</p>}
+      <button type="submit" className="btn btn-primary press w-full py-3 text-body">Save</button>
     </>
   );
 }
@@ -244,9 +235,9 @@ function EggsForm({ groups, onSaved }: { groups: AnimalGroup[]; onSaved: (s: Sav
     <form onSubmit={submit} className="space-y-4" aria-label="Eggs collected">
       <GroupSelect groups={groups} value={gid} onChange={setGid} />
       <Field label="How many eggs" note={count > 0 && hens > 0 ? `${Math.round(((already + count) / hens) * 100)}% of ${hens} hens, ${qtyText(Math.floor(((already + count) / 30) * 4) / 4)} crates` : `${hens} hens in ${g.name}`}>
-        <NumberInput className="field num py-3 text-xl font-bold" inputMode="numeric" value={count} onChange={setCount} aria-label="How many eggs" />
+        <NumberInput className="field num py-3 text-figure font-medium" inputMode="numeric" value={count} onChange={setCount} aria-label="How many eggs" />
       </Field>
-      {already > 0 && <p className="rounded-lg bg-sun-soft px-3 py-2 text-sm">Already {already} recorded for this day. This adds to it (morning and evening collections).</p>}
+      {already > 0 && <p className="rounded-lg bg-warning-tint px-3 py-2 text-label">Already {already} recorded for this day. This adds to it (morning and evening collections).</p>}
       <Day value={date} onChange={setDate} />
       <Actions error={error} />
     </form>
@@ -276,7 +267,7 @@ function LossForm({ groups, onSaved }: { groups: AnimalGroup[]; onSaved: (s: Sav
     <form onSubmit={submit} className="space-y-4" aria-label="Animals died">
       <GroupSelect groups={groups} value={gid} onChange={setGid} />
       <Field label={`How many ${sp.many}`} note={`${have} in ${g.name}`}>
-        <NumberInput className="field num py-3 text-xl font-bold" inputMode="numeric" value={count} onChange={setCount} aria-label={`How many ${sp.many} died`} />
+        <NumberInput className="field num py-3 text-figure font-medium" inputMode="numeric" value={count} onChange={setCount} aria-label={`How many ${sp.many} died`} />
       </Field>
       <Chips label="What happened" value={cause} options={CAUSES.map((c) => ({ value: c, label: c }))} onChange={setCause} />
       <Day value={date} onChange={setDate} />
@@ -285,21 +276,7 @@ function LossForm({ groups, onSaved }: { groups: AnimalGroup[]; onSaved: (s: Sav
   );
 }
 
-type SpendChip = 'seed' | 'fert' | 'chem' | 'labour' | 'feed' | 'medicine' | 'transport' | 'tools' | 'other';
-const SPEND: { value: SpendChip; label: string }[] = [
-  { value: 'feed', label: 'Feed' },
-  { value: 'fert', label: 'Fertilizer' },
-  { value: 'seed', label: 'Seed' },
-  { value: 'chem', label: 'Chemicals' },
-  { value: 'labour', label: 'Labour' },
-  { value: 'medicine', label: 'Medicine' },
-  { value: 'transport', label: 'Transport' },
-  { value: 'tools', label: 'Tools' },
-  { value: 'other', label: 'Other' },
-];
-type SaleChip = 'crop' | 'animals' | 'eggs' | 'other';
-
-function MoneyForm({ dir, farms, groups, onSaved }: { dir: 'in' | 'out'; farms: Farm[]; groups: AnimalGroup[]; onSaved: (s: Saved) => void }) {
+function MoneyForm({ dir, farms, groups, onSaved, credit: startCredit = false }: { dir: 'in' | 'out'; farms: Farm[]; groups: AnimalGroup[]; onSaved: (s: Saved) => void; credit?: boolean }) {
   const hub = useHub();
   const [date, setDate] = useState(localToday());
   const [amount, setAmount] = useState(0);
@@ -309,16 +286,15 @@ function MoneyForm({ dir, farms, groups, onSaved }: { dir: 'in' | 'out'; farms: 
   const [count, setCount] = useState(0);
   const [kg, setKg] = useState(0);
   const [note, setNote] = useState('');
+  const [credit, setCredit] = useState<'now' | 'later'>(startCredit ? 'later' : 'now');
+  const [who, setWho] = useState('');
+  const [due, setDue] = useState('');
   const [error, setError] = useState<string | null>(null);
   const layers = groups.filter((g) => SPECIES[g.species].eggs);
+  const later = credit === 'later';
 
   // A sensible "for which part of the farm", picked from what the money was for.
-  const suggest = (w: SpendChip | SaleChip): string => {
-    if (w === 'feed' || w === 'medicine' || w === 'animals') return groups[0] ? `g:${groups[0].id}` : 'farm';
-    if (w === 'eggs') return layers[0] ? `g:${layers[0].id}` : groups[0] ? `g:${groups[0].id}` : 'farm';
-    if (w === 'seed' || w === 'fert' || w === 'chem' || w === 'crop') return farms[0] ? `f:${farms[0].id}` : 'farm';
-    return 'farm';
-  };
+  const suggest = (w: SpendChip | SaleChip) => suggestPart(w, farms, groups, layers);
   const partOptions = useMemo(
     () => [
       ...farms.map((f) => ({ value: `f:${f.id}`, label: f.name })),
@@ -338,16 +314,64 @@ function MoneyForm({ dir, farms, groups, onSaved }: { dir: 'in' | 'out'; farms: 
     if (!part) return setError('Pick which part of the farm it belongs to.');
     if (dir === 'in' && sale === 'animals' && group && !(count > 0)) return setError(`How many ${SPECIES[group.species].many} were sold?`);
     if (group && dir === 'in' && sale === 'animals' && count > headCount(group, hub.events[group.id] ?? [], date)) return setError(`${group.name} does not have that many.`);
-    const label = dir === 'out' ? SPEND.find((s) => s.value === what)!.label : { crop: 'Crop sale', animals: 'Animals sold', eggs: 'Eggs', other: 'Other produce' }[sale!];
+    const label = dir === 'out' ? SPEND.find((s) => s.value === what)!.label : SALE_LABEL[sale!];
+    if (later) {
+      // On credit: nothing is money in or out yet. It becomes a debt, and each
+      // payment against it is filed here when it is recorded.
+      if (!who.trim()) return setError(dir === 'in' ? 'Who owes you the money?' : 'Who do you owe?');
+      if (due && due < date) return setError('The day it is due cannot be before the day of the sale.');
+      const sold = dir === 'in' && sale === 'animals' && group && count > 0 ? hub.addEvent(group.id, { date, kind: 'sold', count: Math.round(count), amount: 0, note: `On credit to ${who.trim()}` }) : undefined;
+      const debt: Debt = {
+        id: newId('debt'),
+        dir: dir === 'in' ? 'owed-to-me' : 'i-owe',
+        who: who.trim().slice(0, 60),
+        what: note.trim() || label,
+        amount,
+        date,
+        due: due || undefined,
+        part,
+        kind: (dir === 'in' ? sale : what) ?? 'other',
+        soldEventId: sold?.id,
+        payments: [],
+        createdAt: new Date().toISOString(),
+      };
+      hub.saveDebt(debt);
+      return onSaved({
+        text: dir === 'in' ? `${debt.who} owes you ${naira(amount)}` : `You owe ${debt.who} ${naira(amount)}`,
+        undo: () => {
+          hub.deleteDebt(debt.id);
+          if (sold && group) hub.deleteEvent(group.id, sold.id);
+        },
+      });
+    }
     const filed = fileMoney(hub, farms, groups, { dir, part, date, amount, spend: what ?? undefined, sale: sale ?? undefined, count, kg, label: note.trim() || label });
     onSaved({ text: `${dir === 'out' ? 'Spent' : 'Received'} ${naira(amount)}: ${note.trim() || label}, ${filed.where}`, undo: filed.undo });
   };
 
   return (
     <form onSubmit={submit} className="space-y-4" aria-label={dir === 'out' ? 'Money spent' : 'Money received'}>
-      <Field label={dir === 'out' ? 'How much' : 'How much was paid to you'}>
+      <Chips
+        label="Paid"
+        value={credit}
+        options={[
+          { value: 'now' as const, label: 'Paid now' },
+          { value: 'later' as const, label: dir === 'in' ? 'Sold on credit' : 'Bought on credit' },
+        ]}
+        onChange={setCredit}
+      />
+      <Field label={later ? (dir === 'in' ? 'How much they owe you' : 'How much you owe') : dir === 'out' ? 'How much' : 'How much was paid to you'}>
         <Naira value={amount} onChange={setAmount} label="Amount in naira" />
       </Field>
+      {later && (
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field label={dir === 'in' ? 'Who owes you' : 'Who you owe'}>
+            <input className="field" value={who} onChange={(e) => setWho(e.target.value)} maxLength={60} placeholder={dir === 'in' ? 'e.g. Mama Bisi, the aggregator' : 'e.g. the agro-dealer at Bodija'} />
+          </Field>
+          <Field label="Due (optional)">
+            <input className="field num" type="date" value={due} min={date} onChange={(e) => setDue(e.target.value)} aria-label="Due date" />
+          </Field>
+        </div>
+      )}
       {dir === 'out' ? (
         <Chips label="What for" value={what} options={SPEND} onChange={(w) => { setWhat(w); setPart(suggest(w)); }} />
       ) : (
@@ -375,7 +399,7 @@ function MoneyForm({ dir, farms, groups, onSaved }: { dir: 'in' | 'out'; farms: 
           <NumberInput className="field num" inputMode="numeric" value={count} onChange={setCount} aria-label={`How many ${SPECIES[group.species].many} sold`} />
         </Field>
       )}
-      {dir === 'in' && sale === 'crop' && farm && (
+      {dir === 'in' && sale === 'crop' && farm && !later && (
         <Field label="How much was sold (kg)" note="Optional. With it, the record book works out your price per bag.">
           <NumberInput className="field num" value={kg} onChange={setKg} aria-label="Kilograms sold" />
         </Field>
@@ -387,41 +411,6 @@ function MoneyForm({ dir, farms, groups, onSaved }: { dir: 'in' | 'out'; farms: 
       <Actions error={error} />
     </form>
   );
-}
-
-const partNote = (part: string) =>
-  part.startsWith('f:') ? "Goes into that field's record book." : part.startsWith('g:') ? "Goes into that group's money." : part === 'farm' ? 'For money that belongs to no one field or group.' : '';
-
-type HubApi = ReturnType<typeof useHub>;
-
-/**
- * Files money where the rest of the app looks for it: a field's record book,
- * a group's log, or the farm ledger. Returns where it went and how to undo it.
- */
-function fileMoney(
-  hub: HubApi,
-  farms: Farm[],
-  groups: AnimalGroup[],
-  o: { dir: 'in' | 'out'; part: string; date: string; amount: number; spend?: SpendChip; sale?: SaleChip; count?: number; kg?: number; label: string },
-): { where: string; undo: () => void } {
-  const farm = o.part.startsWith('f:') ? farms.find((f) => f.id === o.part.slice(2)) : undefined;
-  const group = o.part.startsWith('g:') ? groups.find((g) => g.id === o.part.slice(2)) : undefined;
-  if (farm) {
-    const cat = o.dir === 'out' ? ({ seed: 'seed', fert: 'fert', chem: 'chem', labour: 'labour', transport: 'haul' } as Record<string, string>)[o.spend ?? ''] ?? 'other' : undefined;
-    const r = addRecord(farm, { date: o.date, kind: o.dir === 'out' ? 'expense' : 'sale', category: cat, label: o.label, amount: o.amount, kg: o.kg && o.kg > 0 ? o.kg : undefined });
-    return { where: farm.name, undo: () => removeRecord(farm, r.id) };
-  }
-  if (group) {
-    const ev =
-      o.dir === 'out'
-        ? hub.addEvent(group.id, { date: o.date, kind: 'cost', amount: o.amount, category: o.spend === 'feed' ? 'feed' : o.spend === 'medicine' ? 'medicine' : 'other', note: o.label })
-        : o.sale === 'animals'
-          ? hub.addEvent(group.id, { date: o.date, kind: 'sold', count: Math.round(o.count ?? 0), amount: o.amount })
-          : hub.addEvent(group.id, { date: o.date, kind: 'income', amount: o.amount, note: o.label });
-    return { where: group.name, undo: () => hub.deleteEvent(group.id, ev.id) };
-  }
-  const l = hub.addLedger({ date: o.date, kind: o.dir, amount: o.amount, category: o.dir === 'out' ? ((o.spend ?? 'other') as MoneyCat) : 'other', note: o.label });
-  return { where: 'the whole farm', undo: () => hub.deleteLedger(l.id) };
 }
 
 function WaterForm({ kind, farms, insights, onSaved }: { kind: 'rain' | 'water'; farms: Farm[]; insights: Record<string, Insights>; onSaved: (s: Saved) => void }) {
@@ -465,11 +454,11 @@ function WaterForm({ kind, farms, insights, onSaved }: { kind: 'rain' | 'water';
       {kind === 'rain' ? (
         <>
           <Field label="Rain gauge reading (mm)" note="0 if it stayed dry. It replaces the weather model's rain for that day.">
-            <input className="field num py-3 text-xl font-bold" type="text" inputMode="decimal" autoComplete="off" value={text} onChange={(e) => setText(e.target.value)} aria-label="Rain in mm" placeholder="mm" />
+            <input className="field num py-3 text-figure font-medium" type="text" inputMode="decimal" autoComplete="off" value={text} onChange={(e) => setText(e.target.value)} aria-label="Rain in mm" placeholder="mm" />
           </Field>
           <div className="flex flex-wrap gap-2" aria-label="No gauge? Pick the closest">
             {([['Light shower', 3], ['Steady rain', 10], ['Heavy storm', 30]] as const).map(([label, v]) => (
-              <button key={label} type="button" aria-pressed={text === String(v)} onClick={() => setText(String(v))} className={`rounded-full border-2 px-3 py-1 text-sm font-bold ${text === String(v) ? 'border-rain bg-rain-soft text-rain' : 'border-line bg-card text-ink-2'}`}>
+              <button key={label} type="button" aria-pressed={text === String(v)} onClick={() => setText(String(v))} className={`rounded-full border-2 px-3 py-1 text-label font-medium ${text === String(v) ? 'border-water bg-water-tint text-water' : 'border-line bg-paper text-ink-2'}`}>
                 {label} ≈ {v} mm
               </button>
             ))}
@@ -530,7 +519,7 @@ function StoreForm({ farms, groups, onSaved }: { farms: Farm[]; groups: AnimalGr
       </Field>
       <Chips label="In or out" value={dir} options={[{ value: 'out', label: 'Used or sold' }, { value: 'in', label: 'Bought or harvested' }]} onChange={setDir} />
       <Field label={`How many ${unitText(item.unit, 2)}`}>
-        <NumberInput className="field num py-3 text-xl font-bold" value={qty} onChange={setQty} aria-label="Quantity" />
+        <NumberInput className="field num py-3 text-figure font-medium" value={qty} onChange={setQty} aria-label="Quantity" />
       </Field>
       {dir === 'in' && (
         <Field label="Paid (optional)">

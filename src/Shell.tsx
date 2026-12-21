@@ -1,57 +1,62 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
-  Banknote, Bell, Check, ChevronDown, HardDriveDownload, Undo2, HeartPulse, House, ListChecks, Menu, MessageCircle, PawPrint, Pencil, Plus, RefreshCw, Sprout, Warehouse, WifiOff, X,
-} from 'lucide-react';
+  ArrowsClockwise, Bell, CaretDown, ChatCircle, Check, HardDrives, House, List, PawPrint, PencilSimple, Plant, Plus, Swatches, ArrowCounterClockwise, Wallet, WifiSlash, X,
+} from './components/icons';
 import type { Farm } from './lib/types';
 import type { Insights } from './lib/useInsights';
 import { useHub, type Profile } from './lib/hub';
 import { activeAlerts, badgeCount, buildAgenda, buildAlerts, type FieldView, type GroupView } from './lib/agenda';
-import { CROP_TABS, NavContext, type Intent, type RecordKind, type Tab } from './lib/nav';
+import { CROP_TABS, MONEY_TABS, NavContext, resolve, SECTION_OF, type Intent, type RecordKind, type SectionId, type Tab } from './lib/nav';
 import { LAST_BACKUP_KEY } from './lib/backup';
+import { debtsNeedingAttention } from './lib/moni';
 import { CROPS } from './lib/crops';
 import { localToday } from './lib/dates';
 import { ago } from './lib/format';
 import { load } from './lib/storage';
 import { Logo } from './components/Logo';
 import { ErrorBoundary } from './components/ErrorBoundary';
-import { RecordSheet, type Saved } from './components/RecordSheet';
 import { NoFields } from './components/NoFields';
+import { Tabs } from './components/ui';
+import { RecordPage, type Saved } from './screens/Record';
 import { Today } from './screens/Today';
 import { Weather } from './screens/Weather';
 import { Field } from './screens/Field';
-import { Money } from './screens/Money';
-import { Ask } from './screens/Ask';
+import { FieldMoneyScreen } from './screens/FieldMoney';
 import { Home } from './screens/Home';
-import { Tasks } from './screens/Tasks';
 import { Animals } from './screens/Animals';
-import { Health } from './screens/Health';
 import { Stock } from './screens/Stock';
-import { Alerts } from './screens/Alerts';
+import { MoneyOverview } from './screens/money/Overview';
+import { Savings } from './screens/money/Savings';
+import { Owed } from './screens/money/Owed';
+import { Statement } from './screens/money/Statement';
+// Ask needs the network anyway, and How it looks is a reference page: both load when first opened.
+const Ask = lazy(() => import('./screens/Ask').then((m) => ({ default: m.Ask })));
+const DesignSystem = lazy(() => import('./screens/DesignSystem').then((m) => ({ default: m.DesignSystem })));
 
 const HASH: Record<Tab, string> = {
-  home: '', tasks: 'tasks', today: 'plan', weather: 'weather', field: 'field', animals: 'animals', health: 'health', store: 'store', money: 'money', ask: 'ask', alerts: 'alerts',
-};
-export const tabFromHash = (): Tab => {
-  const h = window.location.hash.slice(1);
-  return ((Object.entries(HASH) as [Tab, string][]).find(([, v]) => v === h && v)?.[0] ?? 'home') as Tab;
+  home: '', today: 'plan', weather: 'weather', field: 'field', fieldmoney: 'field-money', animals: 'animals',
+  money: 'money', savings: 'savings', owed: 'owed', statement: 'statement', store: 'store', ask: 'ask', record: 'record', design: 'design-system',
+  tasks: 'tasks', alerts: 'alerts', health: 'health',
 };
 
-type Section = { id: Tab; label: string; Icon: typeof House };
-const SECTIONS: Section[] = [
-  { id: 'home', label: 'Home', Icon: House },
-  { id: 'tasks', label: 'Tasks', Icon: ListChecks },
-  { id: 'today', label: 'Crops', Icon: Sprout },
-  { id: 'animals', label: 'Animals', Icon: PawPrint },
-  { id: 'health', label: 'Health', Icon: HeartPulse },
-  { id: 'store', label: 'Store', Icon: Warehouse },
-  { id: 'money', label: 'Money', Icon: Banknote },
-  { id: 'ask', label: 'Ask the advisor', Icon: MessageCircle },
-  { id: 'alerts', label: 'Alerts', Icon: Bell },
-];
-const TITLES: Record<Tab, string> = {
-  home: 'Home', tasks: 'Tasks', today: 'Crops', weather: 'Crops', field: 'Crops', animals: 'Animals', health: 'Health', store: 'Store', money: 'Money', ask: 'Ask the advisor', alerts: 'Alerts',
+/** The page the address points at, with old page names resolved to where they live now. */
+export const routeFromHash = (): { tab: Tab; intent?: Intent } => {
+  const h = window.location.hash.slice(1);
+  const tab = ((Object.entries(HASH) as [Tab, string][]).find(([, v]) => v === h && v)?.[0] ?? 'home') as Tab;
+  return resolve(tab);
 };
-const sectionOf = (t: Tab): Tab => (CROP_TABS.includes(t) ? 'today' : t);
+export const tabFromHash = (): Tab => routeFromHash().tab;
+
+type Section = { id: SectionId; tab: Tab; label: string; Icon: typeof House };
+const SECTIONS: Section[] = [
+  { id: 'today', tab: 'home', label: 'Today', Icon: House },
+  { id: 'fields', tab: 'today', label: 'Fields', Icon: Plant },
+  { id: 'animals', tab: 'animals', label: 'Animals', Icon: PawPrint },
+  { id: 'money', tab: 'money', label: 'Money', Icon: Wallet },
+  { id: 'ask', tab: 'ask', label: 'Ask', Icon: ChatCircle },
+];
+const TITLES: Partial<Record<Tab, string>> = { record: 'Record', design: 'How it looks' };
+const titleOf = (t: Tab) => TITLES[t] ?? SECTIONS.find((s) => s.id === SECTION_OF[t])?.label ?? 'Nexus Agri';
 
 export interface ShellProps {
   farms: Farm[];
@@ -73,28 +78,32 @@ export interface ShellProps {
 export function Shell(p: ShellProps) {
   const { farms, field, insights, done } = p;
   const hub = useHub();
-  const [tab, setTab] = useState<Tab>(tabFromHash);
+  const first = useMemo(routeFromHash, []);
+  const [tab, setTab] = useState<Tab>(first.tab);
   // Landing instructions from the screen that sent you here; `visit` remounts
   // the target screen so it picks them up even if it is already open.
-  const [intent, setIntent] = useState<Intent | null>(p.initialIntent ?? null);
+  const [intent, setIntent] = useState<Intent | null>(p.initialIntent ?? first.intent ?? null);
   const [visit, setVisit] = useState(0);
   const [drawer, setDrawer] = useState(false);
-  // false: closed; true: open at the list of kinds; a kind: open at that form.
-  const [recording, setRecording] = useState<boolean | RecordKind>(false);
   const [toast, setToast] = useState<Saved | null>(null);
+  // Where Record goes back to once something is saved, and whether the page
+  // before it is in this tab's history (then Back is the way there).
+  const returnTo = useRef<Tab>('home');
+  const recordPushed = useRef(false);
+  const [online, setOnline] = useState(navigator.onLine);
+  const today = localToday();
+
   useEffect(() => {
     if (!toast) return;
     const t = setTimeout(() => setToast(null), 7000);
     return () => clearTimeout(t);
   }, [toast]);
-  const covered = drawer || recording !== false;
-  const [online, setOnline] = useState(navigator.onLine);
-  const today = localToday();
 
   useEffect(() => {
     const onHash = () => {
-      setIntent(null);
-      setTab(tabFromHash());
+      const r = routeFromHash();
+      setIntent(r.intent ?? null);
+      setTab(r.tab);
     };
     const on = () => setOnline(true);
     const off = () => setOnline(false);
@@ -108,21 +117,30 @@ export function Shell(p: ShellProps) {
     };
   }, []);
 
+  // A landing spot (an old #tasks link, "See all alerts") is scrolled to once the page is drawn.
+  useEffect(() => {
+    if (!intent?.scrollTo) return;
+    const id = intent.scrollTo;
+    const t = setTimeout(() => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 120);
+    return () => clearTimeout(t);
+  }, [intent, visit]);
+
   const go = useCallback(
-    (t: Tab, next?: Intent) => {
+    (to: Tab, next?: Intent) => {
+      const r = resolve(to, next);
       setDrawer(false);
-      setIntent(next ?? null);
-      if (t !== tab) {
-        if (t === 'home') history.replaceState(null, '', window.location.pathname + window.location.search);
-        else history.pushState(null, '', `#${HASH[t]}`);
-        setTab(t);
+      setIntent(r.intent ?? null);
+      if (r.tab === 'record' && tab !== 'record') {
+        returnTo.current = tab;
+        recordPushed.current = true;
+      } else if (r.tab !== 'record') recordPushed.current = false;
+      if (r.tab !== tab) {
+        if (r.tab === 'home') history.pushState(null, '', window.location.pathname + window.location.search);
+        else history.pushState(null, '', `#${HASH[r.tab]}`);
+        setTab(r.tab);
       }
       setVisit((v) => v + 1);
-      if (next?.scrollTo) {
-        const id = next.scrollTo;
-        // Wait for the screen to render, then bring the target into view.
-        setTimeout(() => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 120);
-      } else window.scrollTo({ top: 0 });
+      if (!r.intent?.scrollTo) window.scrollTo({ top: 0 });
     },
     [tab],
   );
@@ -134,7 +152,10 @@ export function Shell(p: ShellProps) {
     [field?.id, go, p],
   );
   const nav = useMemo(
-    () => ({ go, openField, startSeason: p.onNewSeason, addField: p.onAddField, backup: p.onBackup, record: (kind?: RecordKind) => setRecording(kind ?? true) }),
+    () => ({
+      go, openField, startSeason: p.onNewSeason, addField: p.onAddField, backup: p.onBackup,
+      record: (kind?: RecordKind, credit?: boolean) => go('record', { record: kind, credit }),
+    }),
     [go, openField, p.onNewSeason, p.onAddField, p.onBackup],
   );
 
@@ -146,41 +167,73 @@ export function Shell(p: ShellProps) {
   const agenda = useMemo(() => buildAgenda({ fields, groups, tasks: hub.tasks, done, today }), [fields, groups, hub.tasks, done, today]);
   const { alerts, hiddenAlerts } = useMemo(() => {
     const created = [...farms.filter((f) => !f.id.startsWith('sample')).map((f) => f.createdAt), ...hub.groups.filter((g) => !g.id.startsWith('sample')).map((g) => g.createdAt)].sort()[0];
-    const all = buildAlerts({ fields, groups, stock: hub.stock, moves: hub.moves, done, today, lastBackup: load<string | null>(LAST_BACKUP_KEY, null), since: created?.slice(0, 10) ?? null });
+    const all = buildAlerts({ fields, groups, stock: hub.stock, moves: hub.moves, debts: hub.debts, done, today, lastBackup: load<string | null>(LAST_BACKUP_KEY, null), since: created?.slice(0, 10) ?? null });
     const active = activeAlerts(all, hub.dismissed);
     return { alerts: active, hiddenAlerts: all.length - active.length };
-  }, [fields, groups, hub.stock, hub.moves, hub.dismissed, done, today, farms, hub.groups]);
+  }, [fields, groups, hub.stock, hub.moves, hub.debts, hub.dismissed, done, today, farms, hub.groups]);
   const badge = badgeCount(alerts);
-  const counts: Partial<Record<Tab, number>> = {
-    tasks: agenda.filter((a) => a.when === 'overdue' || a.when === 'today').length,
-    health: agenda.filter((a) => a.source === 'animal' && (a.when === 'overdue' || a.when === 'today')).length,
-    alerts: badge,
+  const counts: Partial<Record<SectionId, number>> = {
+    // Jobs due today or late, and the alerts that need attention (on a computer there is no bell).
+    today: agenda.filter((a) => a.when === 'overdue' || a.when === 'today').length + badge,
+    animals: agenda.filter((a) => a.source === 'animal' && (a.when === 'overdue' || a.when === 'today')).length,
+    money: debtsNeedingAttention(hub.debts, today).length,
   };
 
   const ins = field ? insights[field.id] : null;
   const place = farms.find((f) => f.placeName)?.placeName ?? null;
+  const section = SECTION_OF[tab];
   const isCrop = CROP_TABS.includes(tab);
-  const needsField = isCrop;
-  const wide = !needsField && tab !== 'ask';
+  const isMoney = MONEY_TABS.includes(tab);
+  const width = tab === 'ask' || tab === 'record' || isCrop ? 'max-w-3xl' : 'max-w-4xl';
+
+  const saved = (s: Saved) => {
+    setToast(s);
+    if (recordPushed.current) {
+      // Back to the page Record was opened from, without leaving Record in the history.
+      recordPushed.current = false;
+      history.back();
+    } else {
+      history.replaceState(null, '', returnTo.current === 'home' ? window.location.pathname + window.location.search : `#${HASH[returnTo.current]}`);
+      setTab(returnTo.current);
+      setIntent(null);
+      setVisit((v) => v + 1);
+    }
+  };
 
   const screen = (() => {
     switch (tab) {
       case 'home':
-        return <Home farms={farms} insights={insights} agenda={agenda} alerts={alerts} done={done} toggleDone={p.toggleDone} onClearSample={p.onClearSample} />;
-      case 'tasks':
-        return <Tasks agenda={agenda} farms={farms} done={done} toggleDone={p.toggleDone} startAdding={!!intent?.addTask} />;
+        return <Home farms={farms} insights={insights} agenda={agenda} alerts={alerts} hiddenAlerts={hiddenAlerts} done={done} toggleDone={p.toggleDone} onClearSample={p.onClearSample} startAddingTask={!!intent?.addTask} />;
       case 'animals':
-        return <Animals farms={farms} insights={insights} openGroup={intent?.groupId} startAdding={!!intent?.addGroup} />;
-      case 'health':
-        return <Health agenda={agenda} farms={farms} done={done} toggleDone={p.toggleDone} />;
-      case 'store':
-        return <Stock farms={farms} openItem={intent?.itemId} />;
-      case 'alerts':
-        return <Alerts alerts={alerts} hidden={hiddenAlerts} />;
+        return <Animals farms={farms} insights={insights} agenda={agenda} done={done} toggleDone={p.toggleDone} openGroup={intent?.groupId} startAdding={!!intent?.addGroup} />;
       case 'ask':
         return <Ask farm={field} ins={ins} initialQuestion={intent?.ask} initialMode={intent?.askMode} />;
       case 'money':
-        return <Money farm={field} ins={ins} farms={farms} onSwitchField={p.onSwitchField} onAddField={p.onAddField} initialView={intent?.money} />;
+        return <MoneyOverview farms={farms} />;
+      case 'savings':
+        return <Savings startAdding={!!intent?.addGoal} />;
+      case 'owed':
+        return <Owed farms={farms} />;
+      case 'statement':
+        return <Statement farms={farms} />;
+      case 'store':
+        return <Stock farms={farms} openItem={intent?.itemId} />;
+      case 'record':
+        return (
+          <RecordPage
+            farms={farms}
+            insights={insights}
+            agenda={agenda}
+            done={done}
+            toggleDone={p.toggleDone}
+            onSaved={saved}
+            onOpenStore={() => go('store')}
+            initialKind={intent?.record}
+            initialCredit={!!intent?.credit}
+          />
+        );
+      case 'design':
+        return <DesignSystem />;
     }
     if (!field || !ins) return <NoFields onAdd={p.onAddField} />;
     switch (tab) {
@@ -188,6 +241,8 @@ export function Shell(p: ShellProps) {
         return <Weather farm={field} ins={ins} />;
       case 'field':
         return <Field farm={field} ins={ins} onUpdateFarm={p.onUpdateField} />;
+      case 'fieldmoney':
+        return <FieldMoneyScreen farm={field} ins={ins} initialView={intent?.money && intent.money !== 'farm' ? intent.money : undefined} />;
       default:
         return <Today farm={field} ins={ins} done={done} toggleDone={p.toggleDone} />;
     }
@@ -195,55 +250,62 @@ export function Shell(p: ShellProps) {
 
   return (
     <NavContext.Provider value={nav}>
-      <div className="min-h-dvh lg:flex">
-        {/* Computer: the whole farm in a sidebar */}
-        <aside className="sticky top-0 hidden h-dvh w-64 shrink-0 flex-col bg-forest text-forest-ink lg:flex" inert={covered}>
-          <button type="button" onClick={() => go('home')} className="mx-4 mt-5 rounded-lg px-2 py-1 text-left hover:bg-forest-2" aria-label="Nexus Agri home">
-            <Logo onDark />
+      <div className="min-h-dvh bg-paper">
+        {/* Computer: a floating sidebar with the five sections, Record at the top, the farm and settings at the foot. */}
+        <aside className="fixed inset-y-3 left-3 z-30 hidden w-64 flex-col overflow-y-auto rounded-sheet bg-panel px-3 pb-3 pt-5 lg:flex" aria-label="Sidebar" inert={drawer}>
+          <button type="button" onClick={() => go('home')} className="mx-1 w-fit rounded-full px-2 py-1 text-left hover:bg-paper" aria-label="Nexus Agri, Today">
+            <Logo />
           </button>
-          <button type="button" onClick={() => setRecording(true)} className="btn btn-accent press mx-3 mt-5 py-3 text-base">
-            <Plus className="h-5 w-5" strokeWidth={2.6} aria-hidden /> Record
+          <button type="button" onClick={() => nav.record()} className="btn btn-primary press mx-1 mt-5">
+            <Plus className="h-5 w-5" aria-hidden /> Record
           </button>
-          <nav aria-label="Main" className="mt-4 flex-1 overflow-y-auto px-3">
-            <NavList tab={tab} counts={counts} go={go} />
+          <nav aria-label="Main" className="mt-4 flex-1">
+            <NavList section={section} counts={counts} go={go} />
           </nav>
-          <FarmCard className="m-3" place={place} />
+          <Settings place={place} onAdd={p.onAddField} onBackup={p.onBackup} onDesign={() => go('design')} active={tab === 'design'} />
         </aside>
 
-        <div className="min-w-0 flex-1" inert={covered}>
-          {/* Phone: green band with the bell */}
-          <header className="sticky top-0 z-30 bg-forest text-forest-ink pt-[env(safe-area-inset-top)] lg:hidden">
-            <div className="mx-auto flex h-14 max-w-3xl items-center gap-1.5 px-2">
-              <button type="button" onClick={() => setDrawer(true)} aria-expanded={drawer} className="rounded-full p-2.5 hover:bg-forest-2" aria-label="Open menu">
-                <Menu className="h-5 w-5" aria-hidden />
+        {/* While the phone menu is open, everything behind it is out of reach. */}
+        <div className="lg:pl-[17.5rem]" inert={drawer}>
+          {/* Phone: the page's name, Ask and the alerts. */}
+          <header className="app-header sticky top-0 z-30 border-b border-line-2 bg-paper pt-[env(safe-area-inset-top)] lg:hidden">
+            <div className="mx-auto flex h-14 max-w-3xl items-center gap-1 px-2">
+              <button type="button" onClick={() => setDrawer(true)} aria-expanded={drawer} className="rounded-full p-2.5 hover:bg-panel" aria-label="Open menu">
+                <List className="h-5 w-5" aria-hidden />
               </button>
-              <p className="min-w-0 flex-1 truncate text-lg font-bold">{tab === 'home' ? hub.profile.farmName ?? 'Nexus Agri' : TITLES[tab]}</p>
-              {!online && <WifiOff className="h-4 w-4 text-maize" aria-label="Offline" />}
-              <BellButton count={badge} onClick={() => go('alerts')} active={tab === 'alerts'} />
+              <p className="min-w-0 flex-1 truncate text-lead font-medium">{tab === 'home' ? hub.profile.farmName ?? 'Nexus Agri' : titleOf(tab)}</p>
+              {!online && <WifiSlash className="h-5 w-5 text-warning" aria-label="Offline" />}
+              <button type="button" onClick={() => go('ask')} className={`rounded-full p-2.5 ${tab === 'ask' ? 'bg-field-tint text-field' : 'hover:bg-panel'}`} aria-label="Ask about your farm">
+                <ChatCircle className="h-5 w-5" aria-hidden />
+              </button>
+              <BellButton count={badge} onClick={() => go('alerts')} />
             </div>
           </header>
 
-          {(needsField && field && ins) && (
+          {isCrop && field && ins && (
             <FieldBar farms={farms} field={field} ins={ins} tab={tab} go={go} onSwitch={p.onSwitchField} onAdd={p.onAddField} onEdit={p.onEditField} onBackup={p.onBackup} />
           )}
+          {isMoney && <SectionTabs label="Money" tab={tab} go={go} options={MONEY_OPTIONS(counts.money ?? 0)} />}
 
-          <main className={`mx-auto px-4 pb-32 pt-6 sm:px-6 lg:pb-16 ${wide ? 'max-w-4xl' : 'max-w-3xl'}`}>
-            <div key={`${tab}:${visit}:${field?.id ?? ''}`} className="page-enter">
-              <ErrorBoundary onHome={() => go('home')}>{screen}</ErrorBoundary>
+          <main className={`mx-auto px-4 pb-32 pt-6 sm:px-6 lg:pb-16 lg:pt-8 ${width}`}>
+            <div key={`${tab}:${visit}:${field?.id ?? ''}`}>
+              <ErrorBoundary onHome={() => go('home')}>
+                <Suspense fallback={<div className="skeleton h-80" />}>{screen}</Suspense>
+              </ErrorBoundary>
             </div>
           </main>
         </div>
 
-        {/* Phone: the four places farmers go most, and Record in the middle */}
-        <nav className="fixed inset-x-0 bottom-0 z-30 bg-forest pb-[env(safe-area-inset-bottom)] text-forest-ink lg:hidden" aria-label="Main" inert={covered}>
-          <ul className="mx-auto flex max-w-md items-end px-1">
-            {(['home', 'today', 'record', 'animals', 'money'] as const).map((id) => {
+        {/* Phone: four sections and Record in the middle. Ask sits in the top bar. */}
+        <nav className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-paper pb-[env(safe-area-inset-bottom)] lg:hidden" aria-label="Main" inert={drawer}>
+          <ul className="mx-auto flex max-w-md items-stretch">
+            {(['today', 'fields', 'record', 'animals', 'money'] as const).map((id) => {
               if (id === 'record') {
                 return (
                   <li key={id} className="flex-1">
-                    <button type="button" onClick={() => setRecording(true)} className="flex w-full flex-col items-center gap-1 pb-2 text-[12px] font-bold text-forest-ink">
-                      <span className="-mt-5 flex h-14 w-14 items-center justify-center rounded-full bg-maize text-forest shadow-lg ring-4 ring-forest press">
-                        <Plus className="h-7 w-7" strokeWidth={2.6} aria-hidden />
+                    <button type="button" onClick={() => nav.record()} aria-current={tab === 'record' ? 'page' : undefined} className="flex w-full flex-col items-center gap-1 pb-2 pt-1.5 text-caption font-medium text-ink">
+                      <span className="press flex h-10 w-14 items-center justify-center rounded-full bg-field text-paper">
+                        <Plus className="h-6 w-6" aria-hidden />
                       </span>
                       Record
                     </button>
@@ -251,19 +313,22 @@ export function Shell(p: ShellProps) {
                 );
               }
               const s = SECTIONS.find((x) => x.id === id)!;
-              const on = sectionOf(tab) === id;
+              const on = section === id;
+              const n = counts[id] ?? 0;
               return (
                 <li key={id} className="flex-1">
                   <button
                     type="button"
-                    onClick={() => go(id)}
+                    onClick={() => go(s.tab)}
                     aria-current={on ? 'page' : undefined}
-                    className="flex w-full flex-col items-center gap-1 pb-2 pt-2 text-[12px] font-bold"
+                    aria-label={n > 0 ? `${s.label}: ${n} need attention` : s.label}
+                    className="relative flex w-full flex-col items-center gap-1 pb-2 pt-1.5 text-caption font-medium"
                   >
-                    <span className={`flex h-8 w-14 items-center justify-center rounded-full transition-colors duration-200 ${on ? 'bg-maize text-forest' : 'text-forest-ink-2'}`}>
-                      <s.Icon className="h-5 w-5" strokeWidth={on ? 2.4 : 2} aria-hidden />
+                    <span className={`flex h-10 w-14 items-center justify-center rounded-full transition-colors duration-150 ${on ? 'bg-field-tint text-field' : 'text-ink-2'}`}>
+                      <s.Icon className="h-6 w-6" weight={on ? 'fill' : 'regular'} aria-hidden />
                     </span>
-                    <span className={on ? 'text-forest-ink' : 'text-forest-ink-2'}>{id === 'today' ? 'Crops' : s.label}</span>
+                    <span className={on ? 'text-ink' : 'text-ink-2'}>{s.label}</span>
+                    {n > 0 && <span className="absolute left-1/2 top-1 ml-2.5 h-2.5 w-2.5 rounded-full bg-danger ring-2 ring-paper" aria-hidden />}
                   </button>
                 </li>
               );
@@ -271,23 +336,9 @@ export function Shell(p: ShellProps) {
           </ul>
         </nav>
 
-        {recording && (
-          <RecordSheet
-            farms={farms}
-            insights={insights}
-            agenda={agenda}
-            done={done}
-            toggleDone={p.toggleDone}
-            onClose={() => setRecording(false)}
-            onSaved={setToast}
-            onOpenStore={() => go('store')}
-            initialKind={recording === true ? undefined : (recording as RecordKind)}
-          />
-        )}
-
         {toast && (
-          <div role="status" className="fixed inset-x-3 bottom-24 z-40 mx-auto flex max-w-md items-center gap-3 rounded-xl bg-forest px-4 py-3 text-forest-ink shadow-xl [animation:rise_240ms_var(--ease-out)_both] lg:bottom-6">
-            <Check className="h-5 w-5 shrink-0 text-maize" aria-hidden />
+          <div role="status" className="motion-toast fixed inset-x-3 bottom-24 z-40 mx-auto flex max-w-md items-center gap-3 rounded-card bg-ink px-4 py-3 text-paper shadow-float lg:bottom-6 lg:left-[17.5rem]">
+            <Check className="h-5 w-5 shrink-0 text-field-tint" aria-hidden />
             <span className="min-w-0 flex-1">{toast.text}</span>
             <button
               type="button"
@@ -295,25 +346,24 @@ export function Shell(p: ShellProps) {
                 toast.undo();
                 setToast(null);
               }}
-              className="inline-flex shrink-0 items-center gap-1 font-bold text-maize"
+              className="inline-flex shrink-0 items-center gap-1 font-medium text-paper underline"
             >
-              <Undo2 className="h-4 w-4" aria-hidden /> Undo
+              <ArrowCounterClockwise className="h-4 w-4" aria-hidden /> Undo
             </button>
           </div>
         )}
 
         {drawer && (
           <Drawer onClose={() => setDrawer(false)}>
-            <NavList tab={tab} counts={counts} go={go} />
-            <div className="mt-4 space-y-1 border-t border-forest-2 pt-4">
-              <button type="button" onClick={() => { setDrawer(false); p.onAddField(); }} className="flex w-full items-center gap-3 rounded-full px-4 py-2.5 text-left font-bold text-forest-ink-2 hover:bg-forest-2 hover:text-forest-ink">
-                <Plus className="h-5 w-5" aria-hidden /> Add a field
-              </button>
-              <button type="button" onClick={() => { setDrawer(false); p.onBackup(); }} className="flex w-full items-center gap-3 rounded-full px-4 py-2.5 text-left font-bold text-forest-ink-2 hover:bg-forest-2 hover:text-forest-ink">
-                <HardDriveDownload className="h-5 w-5" aria-hidden /> Back up or move phones
-              </button>
+            <button type="button" onClick={() => nav.record()} className="btn btn-primary press w-full">
+              <Plus className="h-5 w-5" aria-hidden /> Record
+            </button>
+            <nav aria-label="Menu sections" className="mt-4">
+              <NavList section={section} counts={counts} go={go} />
+            </nav>
+            <div className="mt-auto pt-6">
+              <Settings place={place} onAdd={() => { setDrawer(false); p.onAddField(); }} onBackup={() => { setDrawer(false); p.onBackup(); }} onDesign={() => go('design')} active={tab === 'design'} />
             </div>
-            <FarmCard className="mt-6" place={place} />
           </Drawer>
         )}
       </div>
@@ -321,25 +371,25 @@ export function Shell(p: ShellProps) {
   );
 }
 
-function NavList({ tab, counts, go }: { tab: Tab; counts: Partial<Record<Tab, number>>; go: (t: Tab) => void }) {
+function NavList({ section, counts, go }: { section: SectionId | null; counts: Partial<Record<SectionId, number>>; go: (t: Tab) => void }) {
   return (
     <ul className="space-y-1">
-      {SECTIONS.map(({ id, label, Icon }) => {
-        const on = sectionOf(tab) === id;
+      {SECTIONS.map(({ id, tab, label, Icon }) => {
+        const on = section === id;
         const n = counts[id] ?? 0;
         return (
           <li key={id}>
             <button
               type="button"
-              onClick={() => go(id)}
+              onClick={() => go(tab)}
               aria-current={on ? 'page' : undefined}
               aria-label={n > 0 ? `${label}: ${n} need attention` : undefined}
-              className={`flex h-12 w-full items-center gap-3.5 rounded-full px-4 text-left text-[16px] font-bold transition-colors duration-200 ${on ? 'bg-maize text-forest' : 'text-forest-ink hover:bg-forest-2'}`}
+              className={`flex h-12 w-full items-center gap-3 rounded-full px-4 text-left font-medium transition-colors duration-150 ${on ? 'bg-paper text-ink ring-1 ring-line' : 'text-ink-2 hover:bg-paper hover:text-ink'}`}
             >
-              <Icon className="h-5 w-5 shrink-0" strokeWidth={on ? 2.4 : 2} aria-hidden />
+              <Icon className={`h-5 w-5 shrink-0 ${on ? 'text-field' : ''}`} weight={on ? 'fill' : 'regular'} aria-hidden />
               <span className="flex-1">{label}</span>
               {n > 0 && (
-                <span className={`num min-w-6 rounded-full px-1.5 text-center text-[13px] leading-6 ${on ? 'bg-forest text-maize' : id === 'alerts' ? 'bg-clay text-white' : 'bg-forest-2 text-forest-ink'}`} aria-hidden>
+                <span className="num min-w-6 rounded-full bg-danger-tint px-1.5 text-center text-caption leading-6 text-danger" aria-hidden>
                   {n}
                 </span>
               )}
@@ -351,12 +401,12 @@ function NavList({ tab, counts, go }: { tab: Tab; counts: Partial<Record<Tab, nu
   );
 }
 
-function BellButton({ count, onClick, active }: { count: number; onClick: () => void; active: boolean }) {
+function BellButton({ count, onClick }: { count: number; onClick: () => void }) {
   return (
-    <button type="button" onClick={onClick} className={`relative rounded-full p-2.5 ${active ? 'bg-maize text-forest' : 'hover:bg-forest-2'}`} aria-label={count ? `Alerts: ${count} need attention` : 'Alerts'}>
+    <button type="button" onClick={onClick} className="relative rounded-full p-2.5 hover:bg-panel" aria-label={count ? `Alerts: ${count} need attention` : 'Alerts'}>
       <Bell className="h-5 w-5" aria-hidden />
       {count > 0 && (
-        <span className="num absolute -right-0.5 -top-0.5 min-w-5 rounded-full bg-clay px-1 text-center text-[12px] font-bold leading-5 text-white ring-2 ring-forest" aria-hidden>
+        <span className="num absolute -right-0.5 -top-0.5 min-w-5 rounded-full bg-danger px-1 text-center text-caption font-medium leading-5 text-paper ring-2 ring-paper" aria-hidden>
           {count > 9 ? '9+' : count}
         </span>
       )}
@@ -364,15 +414,34 @@ function BellButton({ count, onClick, active }: { count: number; onClick: () => 
   );
 }
 
-/** The farm's name and the farmer's, at the foot of the menu. Tap to change them. */
-function FarmCard({ className = '', place }: { className?: string; place: string | null }) {
+/** The farm card and the settings, at the foot of the sidebar and the phone menu. */
+function Settings({ place, onAdd, onBackup, onDesign, active }: { place: string | null; onAdd: () => void; onBackup: () => void; onDesign: () => void; active: boolean }) {
+  const link = 'flex h-10 w-full items-center gap-3 rounded-full px-4 text-left text-label font-medium text-ink-2 hover:bg-paper hover:text-ink';
+  return (
+    <div className="space-y-3">
+      <FarmCard place={place} />
+      <ul className="space-y-0.5" aria-label="Settings">
+        <li><button type="button" className={link} onClick={onAdd}><Plus className="h-4 w-4" aria-hidden /> Add a field</button></li>
+        <li><button type="button" className={link} onClick={onBackup}><HardDrives className="h-4 w-4" aria-hidden /> Back up or move phones</button></li>
+        <li>
+          <button type="button" className={`${link} ${active ? 'bg-paper text-ink ring-1 ring-line' : ''}`} onClick={onDesign} aria-current={active ? 'page' : undefined}>
+            <Swatches className="h-4 w-4" aria-hidden /> How it looks
+          </button>
+        </li>
+      </ul>
+    </div>
+  );
+}
+
+/** The farm's name and the farmer's. Tap to change them. */
+function FarmCard({ place }: { place: string | null }) {
   const { profile, setProfile, groups } = useHub();
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState<Profile>(profile);
   if (editing) {
     return (
       <form
-        className={`space-y-3 rounded-2xl border border-forest-2 p-4 ${className}`}
+        className="space-y-3 rounded-card bg-paper p-4 ring-1 ring-line"
         onSubmit={(e) => {
           e.preventDefault();
           setProfile(draft);
@@ -380,36 +449,36 @@ function FarmCard({ className = '', place }: { className?: string; place: string
         }}
         aria-label="Farm details"
       >
-        <label className="block text-sm text-forest-ink-2">
+        <label className="block text-label text-ink-2">
           Farm name
           <input className="field mt-1" value={draft.farmName ?? ''} onChange={(e) => setDraft({ ...draft, farmName: e.target.value })} placeholder="e.g. Adebayo Farms" maxLength={60} />
         </label>
-        <label className="block text-sm text-forest-ink-2">
+        <label className="block text-label text-ink-2">
           Your name
           <input className="field mt-1" value={draft.farmerName ?? ''} onChange={(e) => setDraft({ ...draft, farmerName: e.target.value })} placeholder="e.g. Bola Adebayo" maxLength={60} />
         </label>
         <div className="flex gap-2">
-          <button type="submit" className="btn btn-accent px-4 py-2 text-sm">Save</button>
-          <button type="button" className="btn px-4 py-2 text-sm text-forest-ink-2 hover:text-forest-ink" onClick={() => setEditing(false)}>Cancel</button>
+          <button type="submit" className="btn btn-primary btn-sm">Save</button>
+          <button type="button" className="btn btn-secondary btn-sm" onClick={() => setEditing(false)}>Cancel</button>
         </div>
       </form>
     );
   }
   return (
-    <div className={`rounded-2xl border border-forest-2 p-4 ${className}`}>
-      <p className="text-sm text-forest-ink-2">Farm</p>
-      <p className="mt-0.5 text-lg font-bold leading-snug text-maize">{profile.farmName ?? 'Name your farm'}</p>
-      {profile.farmerName && <p className="text-forest-ink">{profile.farmerName}</p>}
-      {place && <p className="mt-0.5 text-sm text-forest-ink-2">{place}{groups.length ? `, ${groups.length} animal group${groups.length === 1 ? '' : 's'}` : ''}</p>}
+    <div className="rounded-card bg-paper p-4 ring-1 ring-line">
+      <p className="text-caption text-ink-2">Farm</p>
+      <p className="mt-0.5 font-medium leading-snug">{profile.farmName ?? 'Name your farm'}</p>
+      {profile.farmerName && <p className="text-label text-ink-2">{profile.farmerName}</p>}
+      {place && <p className="mt-0.5 text-caption text-ink-2">{place}{groups.length ? `, ${groups.length} animal group${groups.length === 1 ? '' : 's'}` : ''}</p>}
       <button
         type="button"
         onClick={() => {
           setDraft(profile);
           setEditing(true);
         }}
-        className="mt-3 inline-flex items-center gap-1.5 text-sm font-bold text-forest-ink-2 hover:text-forest-ink"
+        className="mt-2 inline-flex items-center gap-1.5 text-label font-medium text-field hover:underline"
       >
-        <Pencil className="h-3.5 w-3.5" aria-hidden /> {profile.farmName ? 'Edit farm details' : 'Add farm details'}
+        <PencilSimple className="h-3.5 w-3.5" aria-hidden /> {profile.farmName ? 'Edit farm details' : 'Add farm details'}
       </button>
     </div>
   );
@@ -430,11 +499,11 @@ function Drawer({ onClose, children }: { onClose: () => void; children: ReactNod
   }, [onClose]);
   return (
     <div className="fixed inset-0 z-50 lg:hidden" role="dialog" aria-modal="true" aria-label="Menu">
-      <div className="absolute inset-0 bg-forest/50 [animation:fade_200ms_ease_both]" onClick={onClose} aria-hidden />
-      <div className="absolute inset-y-0 left-0 flex w-[min(320px,86vw)] flex-col overflow-y-auto bg-forest px-3 pb-[calc(env(safe-area-inset-bottom)+1rem)] pt-[calc(env(safe-area-inset-top)+0.75rem)] text-forest-ink shadow-2xl [animation:drawer-in_260ms_var(--ease-out)_both]">
+      <div className="scrim motion-scrim absolute inset-0" onClick={onClose} aria-hidden />
+      <div className="motion-drawer absolute inset-y-2 left-2 flex w-[min(320px,86vw)] flex-col overflow-y-auto rounded-sheet bg-panel px-3 pb-[calc(env(safe-area-inset-bottom)+0.75rem)] pt-[calc(env(safe-area-inset-top)+0.75rem)] shadow-float">
         <div className="mb-4 flex items-center justify-between px-2">
-          <Logo onDark />
-          <button ref={close} type="button" onClick={onClose} className="rounded-full p-2 hover:bg-forest-2" aria-label="Close menu">
+          <Logo />
+          <button ref={close} type="button" onClick={onClose} className="rounded-full p-2 hover:bg-paper" aria-label="Close menu">
             <X className="h-5 w-5" aria-hidden />
           </button>
         </div>
@@ -444,49 +513,53 @@ function Drawer({ onClose, children }: { onClose: () => void; children: ReactNod
   );
 }
 
-const CROP_SUBTABS: { id: Tab; label: string }[] = [
-  { id: 'today', label: 'Plan' },
-  { id: 'weather', label: 'Weather' },
-  { id: 'field', label: 'Soil and water' },
+const MONEY_OPTIONS = (owed: number): { value: Tab; label: string; count?: number }[] => [
+  { value: 'money', label: 'Overview' },
+  { value: 'savings', label: 'Savings' },
+  { value: 'owed', label: 'Owed', count: owed },
+  { value: 'statement', label: 'Statement' },
+  { value: 'store', label: 'Store' },
 ];
 
-/** Which field the crop screens are about, how fresh its data is, and the crop screens themselves. */
+/** The tabs of a section, under the phone's top bar and at the top of the page on a computer. */
+function SectionTabs({ label, tab, go, options }: { label: string; tab: Tab; go: (t: Tab) => void; options: { value: Tab; label: string; count?: number }[] }) {
+  return (
+    <div className="sticky top-14 z-20 border-b border-line bg-paper lg:top-0">
+      <div className="mx-auto max-w-4xl px-4 sm:px-6">
+        <Tabs label={label} value={tab} onChange={(t) => go(t)} options={options} />
+      </div>
+    </div>
+  );
+}
+
+const CROP_SUBTABS: { value: Tab; label: string }[] = [
+  { value: 'today', label: 'Plan' },
+  { value: 'weather', label: 'Weather' },
+  { value: 'field', label: 'Soil and water' },
+  { value: 'fieldmoney', label: 'Money' },
+];
+
+/** Which field the crop screens are about, how fresh its data is, and the field's tabs. */
 function FieldBar({ farms, field, ins, tab, go, onSwitch, onAdd, onEdit, onBackup }: {
   farms: Farm[]; field: Farm; ins: Insights; tab: Tab; go: (t: Tab) => void; onSwitch: (id: string) => void; onAdd: () => void; onEdit: () => void; onBackup: () => void;
 }) {
   const loading = ins.weather.status === 'loading';
   return (
-    <div className="sticky top-14 z-20 border-b border-line bg-paper/95 backdrop-blur lg:top-0">
+    <div className="sticky top-14 z-20 border-b border-line bg-paper lg:top-0">
       <div className="mx-auto max-w-3xl px-4 sm:px-6">
         <div className="flex items-center gap-1 pt-2">
           <FieldSwitcher field={field} farms={farms} onSwitch={onSwitch} onAdd={onAdd} onBackup={onBackup} />
-          <button type="button" onClick={onEdit} className="rounded-full p-2 text-ink-3 hover:bg-card hover:text-ink" aria-label={`Edit ${field.name}`}>
-            <Pencil className="h-4 w-4" />
+          <button type="button" onClick={onEdit} className="rounded-full p-2 text-ink-2 hover:bg-panel hover:text-ink" aria-label={`Edit ${field.name}`}>
+            <PencilSimple className="h-4 w-4" aria-hidden />
           </button>
-          <div className="ml-auto flex items-center gap-1 text-xs text-ink-3">
+          <div className="ml-auto flex items-center gap-1 text-caption text-ink-2">
             <span className="hidden sm:inline">{ins.weather.savedAt ? `Updated ${ago(ins.weather.savedAt)}` : ''}</span>
-            <button type="button" onClick={ins.refresh} disabled={loading} className="rounded-full p-2 hover:bg-card hover:text-ink" aria-label="Refresh data">
-              <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
+            <button type="button" onClick={ins.refresh} disabled={loading} className="rounded-full p-2 hover:bg-panel hover:text-ink" aria-label="Refresh data">
+              <ArrowsClockwise className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} aria-hidden />
             </button>
           </div>
         </div>
-        {CROP_TABS.includes(tab) && (
-          <div className="-mb-px flex gap-5" role="tablist" aria-label="Crop screens">
-            {CROP_SUBTABS.map((s) => (
-              <button
-                key={s.id}
-                type="button"
-                role="tab"
-                aria-selected={tab === s.id}
-                onClick={() => go(s.id)}
-                className={`border-b-[3px] pb-2 pt-1.5 text-[15px] font-bold transition-colors ${tab === s.id ? 'border-leaf text-ink' : 'border-transparent text-ink-3 hover:text-ink'}`}
-              >
-                {s.label}
-              </button>
-            ))}
-          </div>
-        )}
-        {!CROP_TABS.includes(tab) && <div className="h-2" />}
+        <Tabs label="Crop screens" value={tab} onChange={(t) => go(t)} options={CROP_SUBTABS} />
       </div>
     </div>
   );
@@ -502,43 +575,45 @@ function FieldSwitcher({ field, farms, onSwitch, onAdd, onBackup }: { field: Far
   }, [open]);
   return (
     <div className="relative min-w-0">
-      <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-haspopup="listbox" className="flex min-w-0 items-center gap-1.5 rounded-lg px-2 py-1 text-left hover:bg-card">
+      <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-haspopup="listbox" className="flex min-w-0 items-center gap-1.5 rounded-field px-2 py-1 text-left hover:bg-panel">
         <span className="min-w-0">
-          <span className="block truncate text-[16px] font-bold leading-tight">{field.name}</span>
-          <span className="block truncate text-[13px] text-ink-3">{CROPS[field.crop].name}, {field.sizeHa} ha{field.placeName ? `, ${field.placeName}` : ''}</span>
+          <span className="block truncate font-medium leading-tight">{field.name}</span>
+          <span className="block truncate text-caption text-ink-2">{CROPS[field.crop].name}, {field.sizeHa} ha{field.placeName ? `, ${field.placeName}` : ''}</span>
         </span>
-        <ChevronDown className="h-4 w-4 shrink-0 text-ink-3" aria-hidden />
+        <CaretDown className="h-4 w-4 shrink-0 text-ink-2" aria-hidden />
       </button>
       {open && (
         <>
           <div className="fixed inset-0 z-30" onClick={() => setOpen(false)} aria-hidden />
-          <ul role="listbox" className="card absolute left-0 top-full z-40 mt-1 w-72 overflow-hidden p-1 shadow-lg">
-            {farms.map((f) => (
-              <li key={f.id}>
-                <button
-                  type="button"
-                  role="option"
-                  aria-selected={f.id === field.id}
-                  onClick={() => {
-                    onSwitch(f.id);
-                    setOpen(false);
-                  }}
-                  className={`w-full rounded-lg px-3 py-2 text-left hover:bg-paper ${f.id === field.id ? 'bg-paper' : ''}`}
-                >
-                  <span className="block font-bold">{f.name}</span>
-                  <span className="block text-[13px] text-ink-3">{CROPS[f.crop].name}, {f.sizeHa} ha</span>
-                </button>
-              </li>
-            ))}
-            <li className="mt-1 border-t border-line-2 pt-1">
-              <button type="button" onClick={() => { setOpen(false); onAdd(); }} className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left font-bold text-leaf hover:bg-paper">
-                <Plus className="h-4 w-4" /> Add a field
+          <div className="absolute left-0 top-full z-40 mt-1 w-72 overflow-hidden rounded-card border border-line bg-paper p-1 shadow-float">
+            <ul role="listbox" aria-label="Fields">
+              {farms.map((f) => (
+                <li key={f.id} role="none">
+                  <button
+                    type="button"
+                    role="option"
+                    aria-selected={f.id === field.id}
+                    onClick={() => {
+                      onSwitch(f.id);
+                      setOpen(false);
+                    }}
+                    className={`w-full rounded-field px-3 py-2 text-left hover:bg-panel ${f.id === field.id ? 'bg-panel' : ''}`}
+                  >
+                    <span className="block font-medium">{f.name}</span>
+                    <span className="block text-caption text-ink-2">{CROPS[f.crop].name}, {f.sizeHa} ha</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+            <div className="mt-1 border-t border-line-2 pt-1">
+              <button type="button" onClick={() => { setOpen(false); onAdd(); }} className="flex w-full items-center gap-2 rounded-field px-3 py-2 text-left font-medium text-field hover:bg-panel">
+                <Plus className="h-4 w-4" aria-hidden /> Add a field
               </button>
-              <button type="button" onClick={() => { setOpen(false); onBackup(); }} className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left font-bold text-ink-2 hover:bg-paper hover:text-ink">
-                <HardDriveDownload className="h-4 w-4" /> Back up or move phones
+              <button type="button" onClick={() => { setOpen(false); onBackup(); }} className="flex w-full items-center gap-2 rounded-field px-3 py-2 text-left font-medium text-ink-2 hover:bg-panel hover:text-ink">
+                <HardDrives className="h-4 w-4" aria-hidden /> Back up or move phones
               </button>
-            </li>
-          </ul>
+            </div>
+          </div>
         </>
       )}
     </div>

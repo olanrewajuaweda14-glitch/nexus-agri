@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { mockApi, nav, openRecord, startSample } from './mocks';
+import { mockApi, nav, openRecord, setUp, startSample } from './mocks';
 import { readFile } from 'node:fs/promises';
 
 const errorsOf = (page: Page) => {
@@ -98,7 +98,7 @@ test.describe('animals', () => {
 
     // A 5% loss in a week is an urgent alert.
     await nav(page, 'Alerts');
-    await expect(page.getByRole('region', { name: 'Act now' })).toContainText('5 birds died this week');
+    await expect(page.getByRole('region', { name: 'Needs attention' })).toContainText('5 birds died this week');
     expect(errors).toEqual([]);
   });
 
@@ -135,7 +135,7 @@ test.describe('animals', () => {
     const errors = errorsOf(page);
     await mockApi(page);
     await page.goto('/');
-    await page.getByRole('button', { name: 'Add animals' }).click();
+    await setUp(page, 'Add animals');
     // Straight into the form: no empty list to tap through first.
     const form = page.getByRole('form', { name: 'Add animals' });
     await form.getByRole('radio', { name: 'Goats' }).click();
@@ -183,7 +183,7 @@ test.describe('store', () => {
     await expect(page.getByText('Not enough Urea in the store')).toHaveCount(0);
 
     await nav(page, 'Money');
-    await page.getByRole('radio', { name: 'Records' }).click();
+    await page.getByRole('radio', { name: 'Record book' }).click();
     await expect(page.locator('#entries li').filter({ hasText: 'Urea: 2 bags (50 kg)' })).toContainText('₦84,000');
   });
 
@@ -215,15 +215,16 @@ test.describe('tasks and alerts', () => {
     await form.getByLabel('Repeat').selectOption('weekly');
     await form.getByRole('button', { name: 'Save task' }).click();
 
-    const today = page.getByRole('list', { name: 'Today' });
-    await expect(today).toContainText('Pay the labourers');
-    await expect(today).toContainText('every week');
-    await today.getByRole('button', { name: 'Mark "Pay the labourers" as done' }).click();
+    const week = page.getByRole('list', { name: "This week's work" });
+    await expect(week).toContainText('Pay the labourers');
+    await expect(week).toContainText('every week');
+    await week.getByRole('button', { name: 'Mark "Pay the labourers" as done' }).click();
     await expect(page.getByRole('status').filter({ hasText: 'Next one is set' })).toBeVisible();
-    await expect(page.getByRole('list', { name: 'This week' })).toContainText('Pay the labourers');
+    // The next one is a week away, so it stays on this week's list.
+    await expect(week).toContainText('Pay the labourers');
 
     await page.getByRole('radio', { name: 'Mine' }).click();
-    await expect(page.getByRole('list', { name: 'This week' })).toContainText('Pay the labourers');
+    await expect(week).toContainText('Pay the labourers');
     await expect(page.getByText('Top-dress with urea')).toHaveCount(0);
   });
 
@@ -231,7 +232,10 @@ test.describe('tasks and alerts', () => {
     await mockApi(page);
     await startSample(page, 'Home');
     await nav(page, 'Alerts');
-    const bellCount = async () => Number((await page.getByRole('button', { name: /^Alerts/ }).filter({ visible: true }).first().getAttribute('aria-label'))?.match(/(\d+) need/)?.[1] ?? 0);
+    // The bell on a phone; on a computer, the count beside Today in the sidebar.
+    const isPhone = (page.viewportSize()?.width ?? 1280) < 1024;
+    const counter = isPhone ? page.getByRole('button', { name: /^Alerts/ }) : page.locator('aside').getByRole('button', { name: /^Today/ });
+    const bellCount = async () => Number((await counter.filter({ visible: true }).first().getAttribute('aria-label'))?.match(/(\d+) need/)?.[1] ?? 0);
     const before = await bellCount();
     await page.getByRole('button', { name: 'Dismiss "Not enough Urea in the store"' }).click();
     await expect(page.getByText('Not enough Urea in the store')).toHaveCount(0);
@@ -291,7 +295,7 @@ test.describe('buy list and store', () => {
     await form.getByRole('button', { name: 'Save' }).click();
     await expect(urea).toContainText('In your store: 6 bags (50 kg)');
 
-    await page.getByRole('radio', { name: 'Records' }).click();
+    await page.getByRole('radio', { name: 'Record book' }).click();
     await expect(page.locator('#entries li').filter({ hasText: 'Urea: 2 bags (50 kg)' })).toContainText('₦84,000');
     await nav(page, 'Store');
     await expect(page.locator('#item-sample-urea .num').first()).toHaveText('6');
@@ -304,7 +308,7 @@ test.describe('record sheet', () => {
     await mockApi(page);
     await startSample(page, 'Home');
     await openRecord(page);
-    const sheet = page.getByRole('dialog', { name: 'Record' });
+    const sheet = page.getByRole('region', { name: 'Record' });
     await sheet.getByRole('button', { name: /^Eggs collected/ }).click();
     const form = sheet.getByRole('form', { name: 'Eggs collected' });
     await expect(form).toContainText('Already 264 recorded for this day');
@@ -323,7 +327,7 @@ test.describe('record sheet', () => {
 
     // Transport belongs to no one field or flock: the whole farm.
     await openRecord(page);
-    await page.getByRole('dialog', { name: 'Record' }).getByRole('button', { name: /^Money spent/ }).click();
+    await page.getByRole('region', { name: 'Record' }).getByRole('button', { name: /^Money spent/ }).click();
     let form = page.getByRole('form', { name: 'Money spent' });
     await form.getByLabel('Amount in naira').fill('15000');
     await form.getByRole('radio', { name: 'Transport' }).click();
@@ -333,7 +337,7 @@ test.describe('record sheet', () => {
 
     // Feed goes to the flock by default.
     await openRecord(page);
-    await page.getByRole('dialog', { name: 'Record' }).getByRole('button', { name: /^Money spent/ }).click();
+    await page.getByRole('region', { name: 'Record' }).getByRole('button', { name: /^Money spent/ }).click();
     form = page.getByRole('form', { name: 'Money spent' });
     await form.getByLabel('Amount in naira').fill('39000');
     await form.getByRole('radio', { name: 'Feed' }).click();
@@ -342,14 +346,14 @@ test.describe('record sheet', () => {
 
     // A crop sale goes in the field's record book.
     await openRecord(page);
-    await page.getByRole('dialog', { name: 'Record' }).getByRole('button', { name: /^Money received/ }).click();
+    await page.getByRole('region', { name: 'Record' }).getByRole('button', { name: /^Money received/ }).click();
     form = page.getByRole('form', { name: 'Money received' });
     await form.getByLabel('Amount in naira').fill('60000');
     await form.getByRole('radio', { name: 'Crops' }).click();
     await form.getByLabel('Kilograms sold').fill('200');
     await form.getByRole('button', { name: 'Save' }).click();
 
-    await nav(page, 'Money');
+    await nav(page, 'Farm money');
     await page.getByRole('radio', { name: 'This month' }).click();
     const parts = page.getByRole('list', { name: 'Money by part of the farm' });
     // The whole-farm line also holds the sample's store purchases, so check it is there rather than its total.
@@ -361,10 +365,13 @@ test.describe('record sheet', () => {
     await expect(latest).toContainText('−₦15,000');
     await expect(latest).toContainText('+₦60,000');
 
-    await page.getByRole('radio', { name: 'Records' }).click();
+    // The same sale, in the field's own record book.
+    await nav(page, 'Money');
+    await page.getByRole('radio', { name: 'Record book' }).click();
     await expect(page.locator('#entries li').filter({ hasText: 'Crop sale' })).toContainText('₦60,000');
     await nav(page, 'Animals');
-    await page.getByRole('button', { name: /Sample layers/ }).click();
+    // The flock's card, not the health jobs or losses that also name it.
+    await page.getByRole('button', { name: /^Sample layers \d+ birds,/ }).click();
     await expect(page.getByRole('list', { name: 'Record' })).toContainText('Feed for ₦39,000');
   });
 
@@ -372,7 +379,7 @@ test.describe('record sheet', () => {
     await mockApi(page);
     await startSample(page, 'Home');
     await openRecord(page);
-    await page.getByRole('dialog', { name: 'Record' }).getByRole('button', { name: /^Rain at a field/ }).click();
+    await page.getByRole('region', { name: 'Record' }).getByRole('button', { name: /^Rain at a field/ }).click();
     const form = page.getByRole('form', { name: 'Rain at a field' });
     await form.getByRole('button', { name: 'Save' }).click();
     await expect(form.getByRole('alert')).toContainText('Enter the gauge reading');
@@ -387,7 +394,7 @@ test.describe('record sheet', () => {
     await mockApi(page);
     await startSample(page, 'Home');
     await openRecord(page);
-    await page.getByRole('dialog', { name: 'Record' }).getByRole('button', { name: /^Store in or out/ }).click();
+    await page.getByRole('region', { name: 'Record' }).getByRole('button', { name: /^Store in or out/ }).click();
     const form = page.getByRole('form', { name: 'Store in or out' });
     await form.getByLabel('Item').selectOption({ label: 'Layer mash' });
     await form.getByRole('radio', { name: 'Bought or harvested' }).click();
@@ -397,7 +404,7 @@ test.describe('record sheet', () => {
     await form.getByRole('button', { name: 'Save' }).click();
     await expect(page.getByRole('status').filter({ hasText: 'Added 3 bags (25 kg) of Layer mash' })).toBeVisible();
 
-    await nav(page, 'Money');
+    await nav(page, 'Farm money');
     await page.getByRole('radio', { name: 'This month' }).click();
     const latest = page.getByRole('list', { name: 'Latest money entries' });
     // Filed with the flock, so it appears once: as the flock's cost, not again as a store purchase.

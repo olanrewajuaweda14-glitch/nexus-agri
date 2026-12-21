@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Minus, Plus, Scale, Trash2 } from 'lucide-react';
+import { Minus, Plus, Scales as Scale, Trash as Trash2 } from '../components/icons';
 import type { Farm } from '../lib/types';
 import { CATEGORIES, UNITS, balance, isLow, newId, qtyText, unitText, type StockCategory, type StockItem, type StockMove, type UnitId } from '../lib/stock';
 import { addRecord } from '../lib/records';
@@ -25,7 +25,7 @@ export function Stock({ farms, openItem }: { farms: Farm[]; openItem?: string })
     <div className="space-y-8">
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-[32px] font-bold leading-tight">Store</h1>
+          <h1 className="text-title leading-tight">Store</h1>
           <p className="mt-1 max-w-prose text-ink-2">
             {hub.stock.length
               ? `${hub.stock.length} item${hub.stock.length === 1 ? '' : 's'}${low.length ? `, ${low.length} running low` : ''}. Record what comes in and goes out; the buy list takes off what you already have.`
@@ -33,7 +33,7 @@ export function Stock({ farms, openItem }: { farms: Farm[]; openItem?: string })
           </p>
         </div>
         {!adding && (
-          <button type="button" className="btn btn-accent press" onClick={() => setAdding(true)}>
+          <button type="button" className="btn btn-primary press" onClick={() => setAdding(true)}>
             <Plus className="h-4 w-4" aria-hidden /> Add an item
           </button>
         )}
@@ -46,18 +46,18 @@ export function Stock({ farms, openItem }: { farms: Farm[]; openItem?: string })
         if (!list.length) return null;
         return (
           <section key={c.id} className="space-y-3" aria-labelledby={`cat-${c.id}`}>
-            <h2 id={`cat-${c.id}`} className="text-[21px] font-bold">{c.label}</h2>
-            <ul className="divide-y divide-line-2 overflow-hidden rounded-xl border border-line bg-card">
+            <h2 id={`cat-${c.id}`} className="text-heading">{c.label}</h2>
+            <ul className="divide-y divide-line-2 overflow-hidden rounded-xl border border-line bg-paper">
               {list.map(({ item, qty }) => (
                 <li key={item.id} id={`item-${item.id}`}>
-                  <button type="button" onClick={() => setOpen(open === item.id ? null : item.id)} aria-expanded={open === item.id} className="flex w-full items-center gap-3 px-4 py-3.5 text-left hover:bg-paper">
+                  <button type="button" onClick={() => setOpen(open === item.id ? null : item.id)} aria-expanded={open === item.id} className="flex w-full items-center gap-3 px-4 py-3.5 text-left hover:bg-panel">
                     <span className="min-w-0 flex-1">
-                      <span className="block font-bold">{item.name}</span>
-                      {isLow(item, qty) && <span className="text-[14px] font-bold text-sun">Running low</span>}
+                      <span className="block font-medium">{item.name}</span>
+                      {isLow(item, qty) && <span className="text-label font-medium text-warning">Running low</span>}
                     </span>
                     <span className="shrink-0 text-right">
-                      <span className="num block text-xl font-bold">{qtyText(qty)}</span>
-                      <span className="block text-[13px] text-ink-3">{unitText(item.unit, qty)}</span>
+                      <span className="num block text-figure font-medium">{qtyText(qty)}</span>
+                      <span className="block text-caption text-ink-3">{unitText(item.unit, qty)}</span>
                     </span>
                   </button>
                   {open === item.id && <ItemPanel item={item} qty={qty} farms={farms} />}
@@ -97,14 +97,14 @@ function ItemForm({ farms, onDone }: { farms: Farm[]; onDone: (id?: string) => v
   };
 
   return (
-    <form onSubmit={submit} className="space-y-4 rounded-xl border border-line bg-card p-4" aria-label="New store item">
+    <form onSubmit={submit} className="space-y-4 rounded-xl border border-line bg-paper p-4" aria-label="New store item">
       <div className="grid gap-4 sm:grid-cols-3">
         <label className="block sm:col-span-1">
-          <span className="mb-1 block font-bold">Item</span>
+          <span className="mb-1 block font-medium">Item</span>
           <input className="field" value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Urea, Layer mash" maxLength={50} autoFocus />
         </label>
         <label className="block">
-          <span className="mb-1 block font-bold">Kind</span>
+          <span className="mb-1 block font-medium">Kind</span>
           <select
             className="field"
             value={category}
@@ -118,7 +118,7 @@ function ItemForm({ farms, onDone }: { farms: Farm[]; onDone: (id?: string) => v
           </select>
         </label>
         <label className="block">
-          <span className="mb-1 block font-bold">Counted in</span>
+          <span className="mb-1 block font-medium">Counted in</span>
           <select className="field" value={unit} onChange={(e) => setUnit(e.target.value as UnitId)}>
             {UNITS.map((u) => <option key={u.id} value={u.id}>{u.many}</option>)}
           </select>
@@ -126,15 +126,15 @@ function ItemForm({ farms, onDone }: { farms: Farm[]; onDone: (id?: string) => v
       </div>
       <div className="grid gap-4 sm:grid-cols-3">
         <label className="block">
-          <span className="mb-1 block font-bold">How many now</span>
+          <span className="mb-1 block font-medium">How many now</span>
           <NumberInput className="field num" value={qty} onChange={setQty} aria-label="How many now" />
         </label>
         <label className="block">
-          <span className="mb-1 block font-bold">Warn me at <span className="font-normal text-ink-3">(optional)</span></span>
+          <span className="mb-1 block font-medium">Warn me at <span className="font-normal text-ink-3">(optional)</span></span>
           <NumberInput className="field num" value={lowAt} onChange={setLowAt} aria-label="Warn me at" />
         </label>
         <label className="block">
-          <span className="mb-1 block font-bold">What you paid <span className="font-normal text-ink-3">(optional)</span></span>
+          <span className="mb-1 block font-medium">What you paid <span className="font-normal text-ink-3">(optional)</span></span>
           <span className="relative block">
             <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-ink-3">₦</span>
             <NumberInput className="field num pl-7" grouped value={paid} onChange={setPaid} aria-label="What you paid" />
@@ -142,10 +142,10 @@ function ItemForm({ farms, onDone }: { farms: Farm[]; onDone: (id?: string) => v
         </label>
       </div>
       {paid > 0 && <CostTarget farms={farms} value={costTo} onChange={setCostTo} />}
-      {error && <p role="alert" className="text-clay">{error}</p>}
+      {error && <p role="alert" className="text-danger">{error}</p>}
       <div className="flex gap-2">
         <button type="submit" className="btn btn-primary press">Add to the store</button>
-        <button type="button" className="btn btn-ghost press" onClick={() => onDone()}>Cancel</button>
+        <button type="button" className="btn btn-secondary press" onClick={() => onDone()}>Cancel</button>
       </div>
     </form>
   );
@@ -155,7 +155,7 @@ function CostTarget({ farms, value, onChange }: { farms: Farm[]; value: string; 
   const { groups } = useHub();
   return (
     <label className="block max-w-md">
-      <span className="mb-1 block font-bold">Count the cost under</span>
+      <span className="mb-1 block font-medium">Count the cost under</span>
       <select className="field" value={value} onChange={(e) => onChange(e.target.value)}>
         <option value="">The whole farm's costs</option>
         {farms.map((f) => <option key={f.id} value={`f:${f.id}`}>{f.name} record book</option>)}
@@ -208,22 +208,22 @@ function ItemPanel({ item, qty, farms }: { item: StockItem; qty: number; farms: 
   };
 
   return (
-    <div className="space-y-4 border-t border-line-2 bg-paper/60 px-4 pb-4 pt-3">
+    <div className="space-y-4 border-t border-line-2 bg-panel px-4 pb-4 pt-3">
       <div className="flex flex-wrap gap-2">
-        <button type="button" aria-pressed={mode === 'in'} onClick={() => start('in')} className={`btn px-3.5 py-1.5 text-sm ${mode === 'in' ? 'btn-primary' : 'btn-ghost'}`}><Plus className="h-4 w-4" aria-hidden /> Bought</button>
-        <button type="button" aria-pressed={mode === 'out'} onClick={() => start('out')} className={`btn px-3.5 py-1.5 text-sm ${mode === 'out' ? 'btn-primary' : 'btn-ghost'}`}><Minus className="h-4 w-4" aria-hidden /> Used</button>
-        <button type="button" aria-pressed={mode === 'count'} onClick={() => start('count')} className={`btn px-3.5 py-1.5 text-sm ${mode === 'count' ? 'btn-primary' : 'btn-ghost'}`}><Scale className="h-4 w-4" aria-hidden /> Count</button>
+        <button type="button" aria-pressed={mode === 'in'} onClick={() => start('in')} className={`btn px-3.5 py-1.5 text-label ${mode === 'in' ? 'btn-primary' : 'btn-secondary'}`}><Plus className="h-4 w-4" aria-hidden /> Bought</button>
+        <button type="button" aria-pressed={mode === 'out'} onClick={() => start('out')} className={`btn px-3.5 py-1.5 text-label ${mode === 'out' ? 'btn-primary' : 'btn-secondary'}`}><Minus className="h-4 w-4" aria-hidden /> Used</button>
+        <button type="button" aria-pressed={mode === 'count'} onClick={() => start('count')} className={`btn px-3.5 py-1.5 text-label ${mode === 'count' ? 'btn-primary' : 'btn-secondary'}`}><Scale className="h-4 w-4" aria-hidden /> Count</button>
       </div>
       {mode && (
         <form onSubmit={save} className="space-y-3" aria-label={{ in: 'Bought', out: 'Used', count: 'Count' }[mode]}>
           <div className="grid gap-3 sm:grid-cols-2">
             <label className="block">
-              <span className="mb-1 block font-bold">{mode === 'count' ? `How many ${unitText(item.unit, 2)} are there?` : `How many ${unitText(item.unit, 2)}`}</span>
+              <span className="mb-1 block font-medium">{mode === 'count' ? `How many ${unitText(item.unit, 2)} are there?` : `How many ${unitText(item.unit, 2)}`}</span>
               <NumberInput className="field num" value={n} onChange={setN} aria-label="Quantity" />
             </label>
             {mode === 'in' ? (
               <label className="block">
-                <span className="mb-1 block font-bold">Paid <span className="font-normal text-ink-3">(optional)</span></span>
+                <span className="mb-1 block font-medium">Paid <span className="font-normal text-ink-3">(optional)</span></span>
                 <span className="relative block">
                   <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-ink-3">₦</span>
                   <NumberInput className="field num pl-7" grouped value={amount} onChange={setAmount} aria-label="Paid" />
@@ -231,28 +231,28 @@ function ItemPanel({ item, qty, farms }: { item: StockItem; qty: number; farms: 
               </label>
             ) : (
               <label className="block">
-                <span className="mb-1 block font-bold">{mode === 'out' ? 'Used for' : 'Note'} <span className="font-normal text-ink-3">(optional)</span></span>
+                <span className="mb-1 block font-medium">{mode === 'out' ? 'Used for' : 'Note'} <span className="font-normal text-ink-3">(optional)</span></span>
                 <input className="field" value={note} onChange={(e) => setNote(e.target.value)} placeholder={mode === 'out' ? 'e.g. top-dressing the back plot' : ''} maxLength={60} />
               </label>
             )}
           </div>
           {mode === 'in' && amount > 0 && <CostTarget farms={farms} value={costTo} onChange={setCostTo} />}
-          {error && <p role="alert" className="text-clay">{error}</p>}
+          {error && <p role="alert" className="text-danger">{error}</p>}
           <button type="submit" className="btn btn-primary press">Save</button>
         </form>
       )}
 
       {history.length > 0 && (
-        <ul className="space-y-1 text-[15px]" aria-label={`${item.name} history`}>
+        <ul className="space-y-1 text-body" aria-label={`${item.name} history`}>
           {history.map((m) => (
             <li key={m.id} className="flex items-center gap-3">
-              <span className="num w-16 shrink-0 text-sm text-ink-3">{shortDate(m.date)}</span>
+              <span className="num w-16 shrink-0 text-label text-ink-3">{shortDate(m.date)}</span>
               <span className="min-w-0 flex-1">
                 {m.kind === 'in' ? `+${qtyText(m.qty)} in` : m.kind === 'out' ? `−${qtyText(m.qty)} used` : `Counted ${qtyText(m.qty)}`}
                 {m.amount ? `, ${naira(m.amount)}` : ''}
                 {m.note ? ` (${m.note})` : ''}
               </span>
-              <button type="button" onClick={() => hub.deleteMove(m.id)} className="rounded-full p-1.5 text-ink-3 hover:text-clay" aria-label="Delete this entry">
+              <button type="button" onClick={() => hub.deleteMove(m.id)} className="rounded-full p-1.5 text-ink-3 hover:text-danger" aria-label="Delete this entry">
                 <Trash2 className="h-4 w-4" aria-hidden />
               </button>
             </li>
@@ -262,15 +262,15 @@ function ItemPanel({ item, qty, farms }: { item: StockItem; qty: number; farms: 
 
       <div className="flex flex-wrap items-end gap-3 border-t border-line-2 pt-3">
         <label className="block">
-          <span className="mb-1 block text-sm font-bold">Warn me at</span>
+          <span className="mb-1 block text-label font-medium">Warn me at</span>
           <NumberInput className="field num w-28 py-1.5" value={lowAt} onChange={setLowAt} aria-label="Warn me at" />
         </label>
-        <button type="button" className="btn btn-ghost px-3 py-1.5 text-sm" disabled={(item.lowAt ?? 0) === lowAt} onClick={() => hub.saveItem({ ...item, lowAt: lowAt > 0 ? lowAt : undefined })}>
+        <button type="button" className="btn btn-secondary px-3 py-1.5 text-label" disabled={(item.lowAt ?? 0) === lowAt} onClick={() => hub.saveItem({ ...item, lowAt: lowAt > 0 ? lowAt : undefined })}>
           Save
         </button>
         <button
           type="button"
-          className="btn ml-auto px-3 py-1.5 text-sm text-clay"
+          className="btn ml-auto px-3 py-1.5 text-label text-danger"
           onClick={() => confirm(`Remove ${item.name} and its history from the store?`) && hub.deleteItem(item.id)}
         >
           Remove item

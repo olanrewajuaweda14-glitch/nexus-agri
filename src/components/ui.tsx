@@ -1,15 +1,14 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { AlertTriangle, RefreshCw } from 'lucide-react';
-import { CountUp } from './motion';
+import { Warning as AlertTriangle, ArrowsClockwise as RefreshCw } from './icons';
 
 export function Section({ title, aside, children, id }: { title: string; aside?: ReactNode; children: ReactNode; id?: string }) {
   return (
     <section className="space-y-3" id={id} aria-labelledby={id ? `${id}-h` : undefined}>
       <div className="flex items-center justify-between gap-3">
-        <h2 id={id ? `${id}-h` : undefined} className="text-[21px] font-bold leading-tight">
+        <h2 id={id ? `${id}-h` : undefined} className="text-heading leading-tight">
           {title}
         </h2>
-        {aside && <div className="text-sm text-ink-3">{aside}</div>}
+        {aside && <div className="text-label text-ink-3">{aside}</div>}
       </div>
       {children}
     </section>
@@ -17,7 +16,7 @@ export function Section({ title, aside, children, id }: { title: string; aside?:
 }
 
 export function SourceTag({ children }: { children: ReactNode }) {
-  return <span className="inline-flex items-center rounded-full border border-line px-2 py-0.5 text-[12px] leading-4 text-ink-3">{children}</span>;
+  return <span className="inline-flex items-center rounded-full border border-line px-2 py-0.5 text-caption leading-4 text-ink-3">{children}</span>;
 }
 
 export function Skeleton({ className = '' }: { className?: string }) {
@@ -26,14 +25,14 @@ export function Skeleton({ className = '' }: { className?: string }) {
 
 export function ErrorNote({ title, detail, onRetry }: { title: string; detail?: string | null; onRetry?: () => void }) {
   return (
-    <div role="alert" className="card flex items-start gap-3 border-clay/30 bg-clay-soft/50 p-4">
-      <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-clay" aria-hidden />
+    <div role="alert" className="card flex items-start gap-3 border-danger bg-danger-tint p-4">
+      <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-danger" aria-hidden />
       <div className="min-w-0 flex-1">
-        <p className="font-bold text-ink">{title}</p>
-        {detail && <p className="mt-0.5 text-sm text-ink-2">{detail}</p>}
+        <p className="font-medium text-ink">{title}</p>
+        {detail && <p className="mt-0.5 text-label text-ink-2">{detail}</p>}
       </div>
       {onRetry && (
-        <button type="button" onClick={onRetry} className="btn btn-ghost shrink-0 px-3 py-1.5 text-sm">
+        <button type="button" onClick={onRetry} className="btn btn-secondary shrink-0 px-3 py-1.5 text-label">
           <RefreshCw className="h-4 w-4" aria-hidden /> Retry
         </button>
       )}
@@ -41,17 +40,17 @@ export function ErrorNote({ title, detail, onRetry }: { title: string; detail?: 
   );
 }
 
-export function Stat({ label, value, unit, note, tone, decimals = 0, format }: { label: string; value: ReactNode; unit?: string; note?: ReactNode; tone?: 'leaf' | 'rain' | 'sun' | 'clay'; decimals?: number; format?: (n: number) => string }) {
-  const color = tone ? { leaf: 'text-leaf', rain: 'text-rain', sun: 'text-sun', clay: 'text-clay' }[tone] : 'text-ink';
-  if (typeof value === 'number') value = <CountUp value={value} format={format ?? ((n) => n.toFixed(decimals))} />;
+export function Stat({ label, value, unit, note, tone, decimals = 0, format }: { label: string; value: ReactNode; unit?: string; note?: ReactNode; tone?: 'field' | 'water' | 'warning' | 'danger'; decimals?: number; format?: (n: number) => string }) {
+  const color = tone ? { field: 'text-field', water: 'text-water', warning: 'text-warning', danger: 'text-danger' }[tone] : 'text-ink';
+  if (typeof value === 'number') value = (format ?? ((n: number) => n.toFixed(decimals)))(value);
   return (
     <div className="min-w-0">
-      <div className="eyebrow">{label}</div>
+      <div className="stat-label">{label}</div>
       <div className={`mt-1 flex items-baseline gap-1 ${color}`}>
-        <span className="num text-2xl font-bold">{value}</span>
-        {unit && <span className="text-sm text-ink-3">{unit}</span>}
+        <span className="num text-figure font-medium">{value}</span>
+        {unit && <span className="text-label text-ink-3">{unit}</span>}
       </div>
-      {note && <div className="mt-0.5 text-xs text-ink-3">{note}</div>}
+      {note && <div className="mt-0.5 text-caption text-ink-3">{note}</div>}
     </div>
   );
 }
@@ -68,7 +67,7 @@ export function Segmented<T extends string>({ value, options, onChange, label, w
             role="radio"
             aria-checked={value === o.value}
             onClick={() => onChange(o.value)}
-            className={`whitespace-nowrap rounded-full border px-3.5 py-1.5 text-sm font-bold transition-colors ${value === o.value ? 'border-forest bg-forest text-forest-ink' : 'border-line bg-card text-ink-2 hover:text-ink'}`}
+            className={`whitespace-nowrap rounded-full border px-3.5 py-1.5 text-label font-medium transition-colors ${value === o.value ? 'border-ink bg-ink text-paper' : 'border-line bg-paper text-ink-2 hover:text-ink'}`}
           >
             {o.label}
           </button>
@@ -77,7 +76,7 @@ export function Segmented<T extends string>({ value, options, onChange, label, w
     );
   }
   return (
-    <div role="radiogroup" aria-label={label} className="inline-flex rounded-full border border-line bg-card p-0.5">
+    <div role="radiogroup" aria-label={label} className="inline-flex rounded-full border border-line bg-paper p-0.5">
       {options.map((o) => (
         <button
           key={o.value}
@@ -85,7 +84,7 @@ export function Segmented<T extends string>({ value, options, onChange, label, w
           role="radio"
           aria-checked={value === o.value}
           onClick={() => onChange(o.value)}
-          className={`whitespace-nowrap rounded-full px-3 py-1.5 text-sm font-bold transition-colors ${value === o.value ? 'bg-forest text-forest-ink' : 'text-ink-2 hover:text-ink'}`}
+          className={`whitespace-nowrap rounded-full px-3 py-1.5 text-label font-medium transition-colors ${value === o.value ? 'bg-ink text-paper' : 'text-ink-2 hover:text-ink'}`}
         >
           {o.label}
         </button>
@@ -131,32 +130,30 @@ export function NumberInput({ value, onChange, className = '', grouped = false, 
   );
 }
 
-/** Ring that fills as the week's jobs are ticked off. */
-export function ProgressRing({ done, total, size = 40 }: { done: number; total: number; size?: number }) {
-  const r = size / 2 - 3.5;
-  const c = 2 * Math.PI * r;
-  const f = total ? done / total : 0;
-  const complete = total > 0 && done === total;
+/**
+ * The tabs inside a section (a field's Plan, Weather, Soil and water, Money;
+ * Money's Overview, Savings, Owed, Store). Underlined, never pills, so they
+ * read as places rather than filters.
+ */
+export function Tabs<T extends string>({ label, value, options, onChange }: { label: string; value: T; options: { value: T; label: string; count?: number }[]; onChange: (v: T) => void }) {
   return (
-    <div className="relative shrink-0" style={{ width: size, height: size }} role="img" aria-label={`${done} of ${total} jobs done this week`}>
-      <svg viewBox={`0 0 ${size} ${size}`} className="-rotate-90">
-        <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="var(--color-line-2)" strokeWidth="4" />
-        <circle
-          cx={size / 2}
-          cy={size / 2}
-          r={r}
-          fill="none"
-          stroke="var(--color-leaf)"
-          strokeWidth="4"
-          strokeLinecap="round"
-          strokeDasharray={c}
-          strokeDashoffset={c * (1 - f)}
-          style={{ transition: 'stroke-dashoffset 700ms var(--ease-out)' }}
-        />
-      </svg>
-      <span key={done} className={`num absolute inset-0 flex items-center justify-center text-[11px] font-medium ${complete ? 'text-leaf' : 'text-ink-2'} [animation:pop_380ms_var(--ease-spring)]`}>
-        {done}/{total}
-      </span>
+    <div role="tablist" aria-label={label} className="-mb-px flex gap-5 overflow-x-auto [scrollbar-width:none]">
+      {options.map((o) => {
+        const on = o.value === value;
+        return (
+          <button
+            key={o.value}
+            type="button"
+            role="tab"
+            aria-selected={on}
+            onClick={() => onChange(o.value)}
+            className={`shrink-0 border-b-2 pb-2.5 pt-2 text-label font-medium transition-colors duration-150 ${on ? 'border-field text-ink' : 'border-transparent text-ink-2 hover:text-ink'}`}
+          >
+            {o.label}
+            {!!o.count && <span className="num ml-1.5 rounded-full bg-danger-tint px-1.5 text-caption text-danger">{o.count}</span>}
+          </button>
+        );
+      })}
     </div>
   );
 }

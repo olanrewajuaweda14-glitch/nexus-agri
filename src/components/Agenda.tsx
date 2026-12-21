@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Check, ChevronRight, ListChecks, Sprout, Trash2, Undo2 } from 'lucide-react';
+import { Check, CaretRight as ChevronRight, ListChecks, Plant as Sprout, Trash as Trash2, ArrowCounterClockwise as Undo2 } from './icons';
 import { SpeciesIcon } from './SpeciesIcon';
 import type { AgendaItem } from '../lib/agenda';
 import type { Farm } from '../lib/types';
@@ -78,7 +78,7 @@ export function AgendaList({ items, farms, done, toggleDone, empty, label }: {
       {items.length === 0 ? (
         empty ? <p className="py-2 text-ink-2">{empty}</p> : null
       ) : (
-        <ul className="divide-y divide-line-2 overflow-hidden rounded-xl border border-line bg-card" aria-label={label}>
+        <ul className="divide-y divide-line-2 overflow-hidden rounded-card border border-line bg-paper" aria-label={label}>
           {items.map((it) => {
             const openable = it.source !== 'own' || !!it.groupId || !!it.fieldId;
             const late = it.when === 'overdue';
@@ -90,15 +90,15 @@ export function AgendaList({ items, farms, done, toggleDone, empty, label }: {
                   className="group flex w-14 shrink-0 items-center justify-center"
                   aria-label={`Mark "${it.title}" as done`}
                 >
-                  <span className={`flex h-7 w-7 items-center justify-center rounded-full border-2 transition-colors group-hover:border-leaf group-hover:bg-leaf-soft ${late ? 'border-clay' : 'border-ink-3'}`}>
-                    <Check className="h-4 w-4 text-leaf opacity-0 transition-opacity group-hover:opacity-100" aria-hidden />
+                  <span className={`flex h-7 w-7 items-center justify-center rounded-full border-2 transition-colors group-hover:border-field group-hover:bg-field-tint ${late ? 'border-danger' : 'border-ink-3'}`}>
+                    <Check className="h-4 w-4 text-field opacity-0 transition-opacity group-hover:opacity-100" aria-hidden />
                   </span>
                 </button>
                 <div className="flex min-w-0 flex-1 items-center gap-2 py-3 pr-2">
                   <button type="button" disabled={!openable} onClick={() => open(it)} className="min-w-0 flex-1 text-left disabled:cursor-default">
-                    <span className="block font-bold leading-snug">{it.title}</span>
-                    <span className="mt-0.5 flex flex-wrap items-center gap-x-2 text-[14px] text-ink-2">
-                      <span className={late ? 'font-bold text-clay' : it.when === 'today' ? 'font-bold text-sun' : ''}>{whenText(it)}</span>
+                    <span className="block font-medium leading-snug">{it.title}</span>
+                    <span className="mt-0.5 flex flex-wrap items-center gap-x-2 text-label text-ink-2">
+                      <span className={late ? 'font-medium text-danger' : it.when === 'today' ? 'font-medium text-warning' : ''}>{whenText(it)}</span>
                       {it.where && (
                         <span className="inline-flex items-center gap-1 text-ink-3">
                           {it.source === 'animal' ? <SpeciesIcon species={it.species} className="h-3.5 w-3.5" /> : it.source === 'crop' ? <Sprout className="h-3.5 w-3.5" aria-hidden /> : <ListChecks className="h-3.5 w-3.5" aria-hidden />}
@@ -109,7 +109,7 @@ export function AgendaList({ items, farms, done, toggleDone, empty, label }: {
                     </span>
                   </button>
                   {it.source === 'own' && it.taskId ? (
-                    <button type="button" onClick={() => hub.deleteTask(it.taskId!)} className="rounded-full p-2 text-ink-3 hover:bg-paper hover:text-clay" aria-label={`Delete "${it.title}"`}>
+                    <button type="button" onClick={() => hub.deleteTask(it.taskId!)} className="rounded-full p-2 text-ink-3 hover:bg-panel hover:text-danger" aria-label={`Delete "${it.title}"`}>
                       <Trash2 className="h-4 w-4" aria-hidden />
                     </button>
                   ) : (
@@ -122,8 +122,8 @@ export function AgendaList({ items, farms, done, toggleDone, empty, label }: {
         </ul>
       )}
       {undo && (
-        <div role="status" className="fixed inset-x-3 bottom-24 z-40 mx-auto flex max-w-md items-center gap-3 rounded-xl bg-forest px-4 py-3 text-forest-ink shadow-xl [animation:rise_240ms_var(--ease-out)_both] lg:bottom-6">
-          <Check className="h-5 w-5 shrink-0 text-maize" aria-hidden />
+        <div role="status" className="motion-toast fixed inset-x-3 bottom-24 z-40 mx-auto flex max-w-md items-center gap-3 rounded-card bg-ink px-4 py-3 text-paper shadow-float lg:bottom-6">
+          <Check className="h-5 w-5 shrink-0 text-field-tint" aria-hidden />
           <span className="min-w-0 flex-1 truncate">{undo.text}</span>
           <button
             type="button"
@@ -131,7 +131,7 @@ export function AgendaList({ items, farms, done, toggleDone, empty, label }: {
               undo.run();
               setUndo(null);
             }}
-            className="inline-flex items-center gap-1 font-bold text-maize"
+            className="inline-flex items-center gap-1 font-medium text-paper underline"
           >
             <Undo2 className="h-4 w-4" aria-hidden /> Undo
           </button>

@@ -1,11 +1,11 @@
-import { Plus, Sprout } from 'lucide-react';
+import { Plus, Plant as Sprout } from './icons';
 
 /** What the crop and field-money screens show before any field is set up. */
 export function NoFields({ onAdd, money = false }: { onAdd: () => void; money?: boolean }) {
   return (
     <div className="card space-y-3 p-6">
-      <Sprout className="h-8 w-8 text-leaf" aria-hidden />
-      {money ? <h2 className="text-2xl font-bold">Crop money needs a field</h2> : <h1 className="text-2xl font-bold">No fields yet</h1>}
+      <Sprout className="h-8 w-8 text-field" aria-hidden />
+      {money ? <h2 className="text-heading">Crop money needs a field</h2> : <h1 className="text-heading">No fields yet</h1>}
       <p className="max-w-prose text-ink-2">
         {money
           ? 'Budgets, the buy list and the record book work per field. Money for animals is kept with each group under Animals.'

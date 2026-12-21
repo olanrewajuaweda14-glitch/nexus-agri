@@ -23,7 +23,7 @@ async function logCost(page: Page, job: string, amount: string) {
 }
 
 /** A Stat's final value (the screen-reader copy, not the counting animation). */
-const statValue = (page: Page, label: string) => page.locator('.eyebrow', { hasText: new RegExp(`^${label}$`) }).locator('xpath=..').locator('.num .sr-only');
+const statValue = (page: Page, label: string) => page.locator('.stat-label', { hasText: new RegExp(`^${label}$`) }).locator('xpath=..').locator('.num');
 
 test.describe('seasons', () => {
   test('fixing the planting date keeps the records; the next season files them as a past season', async ({ page }) => {
@@ -56,7 +56,7 @@ test.describe('seasons', () => {
 
     // A clean record book for the new season, and the maize season kept as history.
     await nav(page, 'Money');
-    await page.getByRole('radio', { name: 'Records' }).click();
+    await page.getByRole('radio', { name: 'Record book' }).click();
     await expect(page.locator('#entries li')).toHaveCount(0);
     const past = page.getByRole('region', { name: 'Past seasons' });
     await expect(past).toContainText('Maize');
@@ -70,7 +70,7 @@ test.describe('seasons', () => {
     // Survives a reload.
     await page.reload();
     await nav(page, 'Money');
-    await page.getByRole('radio', { name: 'Records' }).click();
+    await page.getByRole('radio', { name: 'Record book' }).click();
     await expect(page.getByRole('region', { name: 'Past seasons' })).toContainText('Maize');
     expect(errors).toEqual([]);
   });
@@ -161,7 +161,8 @@ test.describe('backup', () => {
     await logCost(page, 'Top-dress with urea', '252000');
 
     await page.locator('button[aria-haspopup=listbox]').click();
-    await page.getByRole('button', { name: 'Back up or move phones' }).click();
+    // The field switcher's own link; the sidebar on a computer has one too.
+    await page.getByRole('listbox', { name: 'Fields' }).locator('..').getByRole('button', { name: 'Back up or move phones' }).click();
     await expect(page.getByRole('heading', { name: 'Back up or move to a new phone' })).toBeVisible();
     await expect(page.getByText('Last backup: never')).toBeVisible();
     const download = page.waitForEvent('download');
@@ -182,7 +183,7 @@ test.describe('backup', () => {
     const phoneErrors = errorsOf(phone);
     await mockApi(phone);
     await phone.goto('/');
-    await phone.getByRole('button', { name: 'New phone? Restore from a backup' }).click();
+    await phone.getByRole('button', { name: 'Restore a backup' }).first().click();
 
     await phone.getByLabel('Backup file', { exact: true }).setInputFiles({ name: 'notes.json', mimeType: 'application/json', buffer: Buffer.from('{"hello":1}') });
     await expect(phone.getByRole('alert')).toHaveText("This file isn't a Nexus Agri backup.");
@@ -198,7 +199,7 @@ test.describe('backup', () => {
     await expect(phone.getByRole('heading', { level: 1 })).toContainText('Maize, day');
     await expect(phone.getByRole('button', { name: 'Mark "Top-dress with urea" as not done' })).toBeVisible();
     await nav(phone, 'Money');
-    await phone.getByRole('radio', { name: 'Records' }).click();
+    await phone.getByRole('radio', { name: 'Record book' }).click();
     await expect(phone.locator('#entries li').filter({ hasText: 'Top-dress with urea' })).toContainText('₦252,000');
     expect(phoneErrors).toEqual([]);
     await ctx.close();

@@ -22,15 +22,23 @@ export const recordsKey = (farm: Farm, seasonId = farm.seasonId ?? farm.planting
 
 export const loadRecords = (farm: Farm, seasonId?: string) => load<FarmRecord[]>(recordsKey(farm, seasonId), []);
 
-/** Removes one entry from this planting's record book (used to undo a quick entry). */
+const seasonsOf = (farm: Farm) => [...new Set([farm.seasonId ?? farm.plantingDate, ...(farm.history ?? []).map((h) => h.seasonId)])];
+
+/**
+ * Removes one entry from the field's record books (used to undo a quick entry
+ * or a deleted debt payment). It looks in past seasons too: a payment filed
+ * before a new season started still lives in the old season's book.
+ */
 export function removeRecord(farm: Farm, id: string) {
-  save(recordsKey(farm), loadRecords(farm).filter((r) => r.id !== id));
+  for (const s of seasonsOf(farm)) {
+    const list = loadRecords(farm, s);
+    if (list.some((r) => r.id === id)) save(recordsKey(farm, s), list.filter((r) => r.id !== id));
+  }
 }
 
 /** Every entry the field has, this season and past ones. */
 export function allRecords(farm: Farm): FarmRecord[] {
-  const seasons = [farm.seasonId ?? farm.plantingDate, ...(farm.history ?? []).map((h) => h.seasonId)];
-  return [...new Set(seasons)].flatMap((id) => loadRecords(farm, id));
+  return seasonsOf(farm).flatMap((id) => loadRecords(farm, id));
 }
 
 /** Appends one entry to this planting's record book. */

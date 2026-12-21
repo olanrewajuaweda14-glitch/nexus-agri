@@ -12,6 +12,7 @@ import { completeTask, pruneTasks, TASKS_KEY, type OwnTask } from './tasks';
 import { DISMISSED_KEY, pruneDismissed } from './agenda';
 import { LEDGER_KEY, type LedgerEntry } from './ledger';
 import { localToday } from './dates';
+import { DEBTS_KEY, SAVINGS_KEY, type Debt, type Deposit, type Payment, type SavingsGoal } from './moni';
 
 export interface Profile {
   farmName?: string;
@@ -53,7 +54,21 @@ export interface Hub {
   deleteLedger: (id: string) => void;
 
   /** Adds groups (with their logs), store items and moves that are not there yet, e.g. the sample farm. */
-  importData: (d: { groups: AnimalGroup[]; events: Record<string, AnimalEvent[]>; stock: StockItem[]; moves: StockMove[] }) => void;
+  importData: (d: { groups: AnimalGroup[]; events: Record<string, AnimalEvent[]>; stock: StockItem[]; moves: StockMove[]; savings?: SavingsGoal[]; debts?: Debt[] }) => void;
+
+  /** Savings goals: money set aside, never counted as spent. */
+  savings: SavingsGoal[];
+  saveGoal: (g: SavingsGoal) => void;
+  deleteGoal: (id: string) => void;
+  addDeposit: (goalId: string, d: Omit<Deposit, 'id'>) => Deposit;
+  deleteDeposit: (goalId: string, depositId: string) => void;
+
+  /** Money owed both ways. Payments are filed by the caller (see fileMoney) and stored here with where they went. */
+  debts: Debt[];
+  saveDebt: (d: Debt) => void;
+  deleteDebt: (id: string) => void;
+  addPayment: (debtId: string, p: Omit<Payment, 'id'>) => Payment;
+  deletePayment: (debtId: string, paymentId: string) => void;
 }
 
 const HubContext = createContext<Hub | null>(null);
@@ -78,6 +93,8 @@ export function HubProvider({ children }: { children: ReactNode }) {
   const [tasks, setTasks] = useState<OwnTask[]>(() => pruneTasks(load(TASKS_KEY, []), localToday()));
   const [dismissed, setDismissed] = useState<Record<string, string>>(() => pruneDismissed(load(DISMISSED_KEY, {}), localToday()));
   const [ledger, setLedger] = useState<LedgerEntry[]>(() => load(LEDGER_KEY, []));
+  const [savings, setSavings] = useState<SavingsGoal[]>(() => load(SAVINGS_KEY, []));
+  const [debts, setDebts] = useState<Debt[]>(() => load(DEBTS_KEY, []));
 
   const setProfile = useCallback((p: Profile) => {
     const clean = { farmName: p.farmName?.trim() || undefined, farmerName: p.farmerName?.trim() || undefined };
@@ -206,7 +223,39 @@ export function HubProvider({ children }: { children: ReactNode }) {
     });
   }, []);
 
-  const importData = useCallback((d: { groups: AnimalGroup[]; events: Record<string, AnimalEvent[]>; stock: StockItem[]; moves: StockMove[] }) => {
+  const writeSavings = (fn: (all: SavingsGoal[]) => SavingsGoal[]) =>
+    setSavings((all) => {
+      const next = fn(all);
+      save(SAVINGS_KEY, next);
+      return next;
+    });
+  const saveGoal = useCallback((g: SavingsGoal) => writeSavings((all) => (all.some((x) => x.id === g.id) ? all.map((x) => (x.id === g.id ? g : x)) : [...all, g])), []);
+  const deleteGoal = useCallback((id: string) => writeSavings((all) => all.filter((x) => x.id !== id)), []);
+  const addDeposit = useCallback((goalId: string, d: Omit<Deposit, 'id'>) => {
+    const entry: Deposit = { id: newId('d'), ...d };
+    writeSavings((all) => all.map((g) => (g.id === goalId ? { ...g, deposits: [...g.deposits, entry] } : g)));
+    return entry;
+  }, []);
+  const deleteDeposit = useCallback((goalId: string, depositId: string) => writeSavings((all) => all.map((g) => (g.id === goalId ? { ...g, deposits: g.deposits.filter((x) => x.id !== depositId) } : g))), []);
+
+  const writeDebts = (fn: (all: Debt[]) => Debt[]) =>
+    setDebts((all) => {
+      const next = fn(all);
+      save(DEBTS_KEY, next);
+      return next;
+    });
+  const saveDebt = useCallback((d: Debt) => writeDebts((all) => (all.some((x) => x.id === d.id) ? all.map((x) => (x.id === d.id ? d : x)) : [...all, d])), []);
+  const deleteDebt = useCallback((id: string) => writeDebts((all) => all.filter((x) => x.id !== id)), []);
+  const addPayment = useCallback((debtId: string, p: Omit<Payment, 'id'>) => {
+    const entry: Payment = { id: newId('p'), ...p };
+    writeDebts((all) => all.map((d) => (d.id === debtId ? { ...d, payments: [...d.payments, entry] } : d)));
+    return entry;
+  }, []);
+  const deletePayment = useCallback((debtId: string, paymentId: string) => writeDebts((all) => all.map((d) => (d.id === debtId ? { ...d, payments: d.payments.filter((x) => x.id !== paymentId) } : d))), []);
+
+  const importData = useCallback((d: { groups: AnimalGroup[]; events: Record<string, AnimalEvent[]>; stock: StockItem[]; moves: StockMove[]; savings?: SavingsGoal[]; debts?: Debt[] }) => {
+    if (d.savings?.length) writeSavings((all) => [...all, ...d.savings!.filter((g) => !all.some((x) => x.id === g.id))]);
+    if (d.debts?.length) writeDebts((all) => [...all, ...d.debts!.filter((x) => !all.some((y) => y.id === x.id))]);
     setGroups((all) => {
       const fresh = d.groups.filter((g) => !all.some((x) => x.id === g.id));
       const next = [...all, ...fresh];
@@ -239,8 +288,10 @@ export function HubProvider({ children }: { children: ReactNode }) {
       profile, setProfile, groups, events, saveGroup, deleteGroup, addEvent, deleteEvent,
       stock, moves, saveItem, deleteItem, addMove, deleteMove,
       tasks, saveTask, deleteTask, tickTask, untickTask, dismissed, dismiss, undismissAll, importData, ledger, addLedger, deleteLedger,
+      savings, saveGoal, deleteGoal, addDeposit, deleteDeposit, debts, saveDebt, deleteDebt, addPayment, deletePayment,
     }),
-    [profile, setProfile, groups, events, saveGroup, deleteGroup, addEvent, deleteEvent, stock, moves, saveItem, deleteItem, addMove, deleteMove, tasks, saveTask, deleteTask, tickTask, untickTask, dismissed, dismiss, undismissAll, importData, ledger, addLedger, deleteLedger],
+    [profile, setProfile, groups, events, saveGroup, deleteGroup, addEvent, deleteEvent, stock, moves, saveItem, deleteItem, addMove, deleteMove, tasks, saveTask, deleteTask, tickTask, untickTask, dismissed, dismiss, undismissAll, importData, ledger, addLedger, deleteLedger,
+      savings, saveGoal, deleteGoal, addDeposit, deleteDeposit, debts, saveDebt, deleteDebt, addPayment, deletePayment],
   );
   return <HubContext.Provider value={value}>{children}</HubContext.Provider>;
 }

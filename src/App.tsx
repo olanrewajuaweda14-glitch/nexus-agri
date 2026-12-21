@@ -125,6 +125,8 @@ function FarmApp() {
     }
     hub.groups.filter((g) => isSample(g.id)).forEach((g) => hub.deleteGroup(g.id));
     hub.stock.filter((i) => isSample(i.id)).forEach((i) => hub.deleteItem(i.id));
+    hub.savings.filter((g) => isSample(g.id)).forEach((g) => hub.deleteGoal(g.id));
+    hub.debts.filter((x) => isSample(x.id)).forEach((x) => hub.deleteDebt(x.id));
     clearHash();
     const left = farms.some((f) => !isSample(f.id)) || hub.groups.some((g) => !isSample(g.id));
     if (!left) setMode('welcome');
@@ -161,9 +163,9 @@ function FarmApp() {
     return (
       <div className="mx-auto max-w-3xl px-4 pb-16 pt-6 sm:px-6">
         <Logo />
-        <h1 className="mb-8 mt-8 text-3xl font-bold leading-tight sm:text-4xl">{season ? `Next season on ${editing!.name}` : editing ? `Edit ${editing.name}` : 'Add a field'}</h1>
+        <h1 className="mb-8 mt-8 text-title leading-tight ">{season ? `Next season on ${editing!.name}` : editing ? `Edit ${editing.name}` : 'Add a field'}</h1>
         {season && (
-          <p className="-mt-5 mb-8 max-w-xl text-[16px] text-ink-2">
+          <p className="-mt-5 mb-8 max-w-xl text-body text-ink-2">
             This season's record book and totals are filed under the farm's track record, and the new season starts with a fresh plan and record book. The field's location and size stay the same.
           </p>
         )}

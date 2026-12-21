@@ -1,5 +1,7 @@
 import { useMemo, useState } from 'react';
-import { ArrowLeft, Check, Pencil, Plus, Trash2 } from 'lucide-react';
+import type { AgendaItem } from '../lib/agenda';
+import { HealthPanel } from './Health';
+import { ArrowLeft, Check, PencilSimple as Pencil, Plus, Trash as Trash2 } from '../components/icons';
 import type { Farm } from '../lib/types';
 import type { Insights } from '../lib/useInsights';
 import { addDays, daysBetween, localToday, relativeDay, shortDate } from '../lib/dates';
@@ -16,7 +18,15 @@ import { SpeciesIcon } from '../components/SpeciesIcon';
 
 type View = { kind: 'list' } | { kind: 'group'; id: string } | { kind: 'add' } | { kind: 'edit'; id: string };
 
-export function Animals({ farms, insights, openGroup, startAdding }: { farms: Farm[]; insights: Record<string, Insights>; openGroup?: string; startAdding: boolean }) {
+export function Animals({ farms, insights, agenda, done, toggleDone, openGroup, startAdding }: {
+  farms: Farm[];
+  insights: Record<string, Insights>;
+  agenda: AgendaItem[];
+  done: Set<string>;
+  toggleDone: (k: string) => void;
+  openGroup?: string;
+  startAdding: boolean;
+}) {
   const hub = useHub();
   const [view, setView] = useState<View>(() =>
     openGroup && hub.groups.some((g) => g.id === openGroup) ? { kind: 'group', id: openGroup } : startAdding ? { kind: 'add' } : { kind: 'list' },
@@ -45,7 +55,12 @@ export function Animals({ farms, insights, openGroup, startAdding }: { farms: Fa
     const g = hub.groups.find((x) => x.id === view.id);
     if (g) return <GroupDetail group={g} farms={farms} insights={insights} onBack={() => show({ kind: 'list' })} onEdit={() => show({ kind: 'edit', id: g.id })} />;
   }
-  return <GroupList onOpen={(id) => show({ kind: 'group', id })} onAdd={() => show({ kind: 'add' })} />;
+  return (
+    <div className="space-y-12">
+      <GroupList onOpen={(id) => show({ kind: 'group', id })} onAdd={() => show({ kind: 'add' })} />
+      <HealthPanel agenda={agenda} farms={farms} done={done} toggleDone={toggleDone} />
+    </div>
+  );
 }
 
 /* --------------------------------- List ---------------------------------- */
@@ -59,17 +74,17 @@ function GroupList({ onOpen, onAdd }: { onOpen: (id: string) => void; onAdd: () 
     <div className="space-y-8">
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-[32px] font-bold leading-tight">Animals</h1>
+          <h1 className="text-title leading-tight">Animals</h1>
           <p className="mt-1 max-w-prose text-ink-2">Each flock, herd or pond with its count, health work, eggs, feed and money.</p>
         </div>
-        <button type="button" className="btn btn-accent press" onClick={onAdd}>
+        <button type="button" className="btn btn-primary press" onClick={onAdd}>
           <Plus className="h-4 w-4" aria-hidden /> Add animals
         </button>
       </header>
 
       {!open.length && (
-        <div className="rounded-xl border border-line bg-card p-6">
-          <p className="text-[17px]">No animals yet. Add a flock of layers or broilers, goats, sheep, pigs, cattle or a catfish pond, and the app works out vaccinations, feed and when to sell from their age.</p>
+        <div className="rounded-card border border-line bg-paper p-6">
+          <p className="text-lead">No animals yet. Add a flock of layers or broilers, goats, sheep, pigs, cattle or a catfish pond, and the app works out vaccinations, feed and when to sell from their age.</p>
         </div>
       )}
 
@@ -85,18 +100,18 @@ function GroupList({ onOpen, onAdd }: { onOpen: (id: string) => void; onAdd: () 
           return (
             <li key={g.id}>
               <button type="button" onClick={() => onOpen(g.id)} className="card press lift flex w-full items-start gap-3 p-4 text-left">
-                <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-leaf-soft text-leaf">
+                <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-field-tint text-field">
                   <SpeciesIcon species={g.species} className="h-6 w-6" />
                 </span>
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate text-lg font-bold">{g.name}</span>
+                  <span className="block truncate text-lead font-medium">{g.name}</span>
                   <span className="block text-ink-2">
                     <b className="num text-ink">{n}</b> {n === 1 ? sp.one : sp.many}, {ageText(ageOn(g, today))} old
                   </span>
-                  <span className="mt-1.5 flex flex-wrap gap-1.5 text-[13px] font-bold">
-                    {late > 0 && <span className="rounded-full bg-clay-soft px-2 py-0.5 text-clay">{late} overdue</span>}
-                    {due > 0 && <span className="rounded-full bg-sun-soft px-2 py-0.5 text-sun">{due} due now</span>}
-                    {eggs?.today != null && <span className="rounded-full bg-paper px-2 py-0.5 text-ink-2">{eggs.today} eggs today</span>}
+                  <span className="mt-1.5 flex flex-wrap gap-1.5 text-caption font-medium">
+                    {late > 0 && <span className="rounded-full bg-danger-tint px-2 py-0.5 text-danger">{late} overdue</span>}
+                    {due > 0 && <span className="rounded-full bg-warning-tint px-2 py-0.5 text-warning">{due} due now</span>}
+                    {eggs?.today != null && <span className="rounded-full bg-panel px-2 py-0.5 text-ink-2">{eggs.today} eggs today</span>}
                   </span>
                 </span>
               </button>
@@ -107,7 +122,7 @@ function GroupList({ onOpen, onAdd }: { onOpen: (id: string) => void; onAdd: () 
 
       {closed.length > 0 && (
         <details className="text-ink-2">
-          <summary className="cursor-pointer font-bold text-ink">Finished groups ({closed.length})</summary>
+          <summary className="cursor-pointer font-medium text-ink">Finished groups ({closed.length})</summary>
           <ul className="mt-2 space-y-1">
             {closed.map((g) => (
               <li key={g.id}>
@@ -174,12 +189,12 @@ function GroupForm({ initial, farms, onSave, onCancel }: { initial?: AnimalGroup
   return (
     <form onSubmit={submit} className="space-y-8" aria-label={initial ? `Edit ${initial.name}` : 'Add animals'}>
       <header>
-        <h1 className="text-[32px] font-bold leading-tight">{initial ? `Edit ${initial.name}` : 'Add animals'}</h1>
+        <h1 className="text-title leading-tight">{initial ? `Edit ${initial.name}` : 'Add animals'}</h1>
         <p className="mt-1 max-w-prose text-ink-2">Vaccinations, feed and selling time are worked out from the kind of animal and its age.</p>
       </header>
 
       <fieldset className="space-y-3">
-        <legend className="mb-3 text-[21px] font-bold">What kind?</legend>
+        <legend className="mb-3 text-heading font-medium">What kind?</legend>
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-4" role="radiogroup" aria-label="Kind of animal">
           {SPECIES_ORDER.map((id) => (
             <button
@@ -189,9 +204,9 @@ function GroupForm({ initial, farms, onSave, onCancel }: { initial?: AnimalGroup
               aria-checked={species === id}
               disabled={!!initial}
               onClick={() => pick(id)}
-              className={`flex items-center gap-2.5 rounded-xl border-2 px-3 py-3 text-left font-bold transition-colors disabled:opacity-60 ${species === id ? 'border-leaf bg-leaf-soft' : 'border-line bg-card hover:border-ink-3'}`}
+              className={`flex items-center gap-2.5 rounded-xl border-2 px-3 py-3 text-left font-medium transition-colors disabled:cursor-not-allowed ${species === id ? 'border-field bg-field-tint' : 'border-line bg-paper hover:border-ink-3 disabled:bg-panel disabled:text-ink-3 disabled:hover:border-line'}`}
             >
-              <SpeciesIcon species={id} className="h-5 w-5 text-leaf" />
+              <SpeciesIcon species={id} className="h-5 w-5 text-field" />
               {SPECIES[id].name}
             </button>
           ))}
@@ -200,17 +215,17 @@ function GroupForm({ initial, farms, onSave, onCancel }: { initial?: AnimalGroup
 
       <div className="grid gap-5 sm:grid-cols-2">
         <label className="block">
-          <span className="mb-1 block font-bold">How many {sp.many}{initial ? ' at the start' : ''}?</span>
+          <span className="mb-1 block font-medium">How many {sp.many}{initial ? ' at the start' : ''}?</span>
           <NumberInput className="field num" value={count} onChange={setCount} aria-label={`Number of ${sp.many}`} />
         </label>
         <label className="block">
-          <span className="mb-1 block font-bold">Name <span className="font-normal text-ink-3">(optional)</span></span>
+          <span className="mb-1 block font-medium">Name <span className="font-normal text-ink-3">(optional)</span></span>
           <input className="field" value={name} onChange={(e) => setName(e.target.value)} placeholder={`e.g. Pen A ${sp.name.toLowerCase()}`} maxLength={40} />
         </label>
       </div>
 
       <fieldset>
-        <legend className="mb-2 font-bold">How old were they when you got them?</legend>
+        <legend className="mb-2 font-medium">How old were they when you got them?</legend>
         <div className="flex flex-wrap gap-2">
           {sp.startAges.map((a) => (
             <button
@@ -221,12 +236,12 @@ function GroupForm({ initial, farms, onSave, onCancel }: { initial?: AnimalGroup
                 setCustom(false);
                 setAgeDays(a.days);
               }}
-              className={`rounded-full border-2 px-3.5 py-1.5 font-bold ${!custom && ageDays === a.days ? 'border-leaf bg-leaf-soft' : 'border-line bg-card'}`}
+              className={`rounded-full border-2 px-3.5 py-1.5 font-medium ${!custom && ageDays === a.days ? 'border-field bg-field-tint' : 'border-line bg-paper'}`}
             >
               {a.label}
             </button>
           ))}
-          <button type="button" aria-pressed={custom} onClick={() => setCustom(true)} className={`rounded-full border-2 px-3.5 py-1.5 font-bold ${custom ? 'border-leaf bg-leaf-soft' : 'border-line bg-card'}`}>
+          <button type="button" aria-pressed={custom} onClick={() => setCustom(true)} className={`rounded-full border-2 px-3.5 py-1.5 font-medium ${custom ? 'border-field bg-field-tint' : 'border-line bg-paper'}`}>
             Other age
           </button>
         </div>
@@ -240,22 +255,22 @@ function GroupForm({ initial, farms, onSave, onCancel }: { initial?: AnimalGroup
 
       <div className="grid gap-5 sm:grid-cols-2">
         <label className="block">
-          <span className="mb-1 block font-bold">Day they arrived</span>
+          <span className="mb-1 block font-medium">Day they arrived</span>
           <input className="field num" type="date" value={start} max={today} onChange={(e) => setStart(e.target.value)} />
         </label>
         <label className="block">
-          <span className="mb-1 block font-bold">Where are they kept?</span>
+          <span className="mb-1 block font-medium">Where are they kept?</span>
           <select className="field" value={fieldId} onChange={(e) => setFieldId(e.target.value)}>
             {farms.map((f) => <option key={f.id} value={f.id}>Near {f.name}</option>)}
             <option value="">Somewhere else</option>
           </select>
-          <span className="mt-1 block text-sm text-ink-3">Used for heat warnings from that place's forecast.</span>
+          <span className="mt-1 block text-label text-ink-3">Used for heat warnings from that place's forecast.</span>
         </label>
       </div>
 
       {!initial && (
         <label className="block max-w-xs">
-          <span className="mb-1 block font-bold">What did they cost? <span className="font-normal text-ink-3">(optional)</span></span>
+          <span className="mb-1 block font-medium">What did they cost? <span className="font-normal text-ink-3">(optional)</span></span>
           <span className="relative block">
             <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-ink-3">₦</span>
             <NumberInput className="field num pl-7" grouped value={cost} onChange={setCost} aria-label="Cost in naira" />
@@ -263,10 +278,10 @@ function GroupForm({ initial, farms, onSave, onCancel }: { initial?: AnimalGroup
         </label>
       )}
 
-      {error && <p role="alert" className="text-clay">{error}</p>}
+      {error && <p role="alert" className="text-danger">{error}</p>}
       <div className="flex flex-wrap gap-2">
         <button type="submit" className="btn btn-primary press">{initial ? 'Save changes' : `Add ${sp.many}`}</button>
-        <button type="button" className="btn btn-ghost press" onClick={onCancel}>Cancel</button>
+        <button type="button" className="btn btn-secondary press" onClick={onCancel}>Cancel</button>
       </div>
     </form>
   );
@@ -310,28 +325,28 @@ function GroupDetail({ group, farms, insights, onBack, onEdit }: { group: Animal
   return (
     <div className="space-y-10">
       <div>
-        <button type="button" onClick={onBack} className="inline-flex items-center gap-1.5 font-bold text-leaf">
+        <button type="button" onClick={onBack} className="inline-flex items-center gap-1.5 font-medium text-field">
           <ArrowLeft className="h-4 w-4" aria-hidden /> All animals
         </button>
         <header className="mt-4 flex items-start gap-4">
-          <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-leaf-soft text-leaf">
+          <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-field-tint text-field">
             <SpeciesIcon species={group.species} className="h-7 w-7" />
           </span>
           <div className="min-w-0 flex-1">
-            <h1 className="text-[30px] font-bold leading-tight">{group.name}</h1>
-            <p className="text-[17px] text-ink-2">
+            <h1 className="text-title leading-tight">{group.name}</h1>
+            <p className="text-lead text-ink-2">
               <b className="num text-ink">{n}</b> {n === 1 ? sp.one : sp.many}, {ageText(age)} old{field ? `, near ${field.name}` : ''}
             </p>
-            {group.closed && <p className="mt-1 font-bold text-sun">Finished group</p>}
+            {group.closed && <p className="mt-1 font-medium text-warning">Finished group</p>}
           </div>
-          <button type="button" onClick={onEdit} className="rounded-full p-2 text-ink-3 hover:bg-card hover:text-ink" aria-label={`Edit ${group.name}`}>
+          <button type="button" onClick={onEdit} className="rounded-full p-2 text-ink-3 hover:bg-paper hover:text-ink" aria-label={`Edit ${group.name}`}>
             <Pencil className="h-4 w-4" aria-hidden />
           </button>
         </header>
       </div>
 
       {wd.length > 0 && (
-        <div role="status" className="rounded-xl border border-clay/30 bg-clay-soft/60 p-4">
+        <div role="status" className="rounded-xl border border-danger bg-danger-tint p-4">
           {wd.map((w) => (
             <p key={w.event.id}>
               <b>{w.event.product || 'Treatment'}</b> on {shortDate(w.event.date)}: {w.meatUntil && <>do not sell or eat meat before <b>{shortDate(w.meatUntil)}</b>. </>}
@@ -342,14 +357,14 @@ function GroupDetail({ group, farms, insights, onBack, onEdit }: { group: Animal
       )}
 
       {hot.length > 0 && (
-        <div className="rounded-xl border border-maize bg-sun-soft p-4">
-          <p className="font-bold">Hot days ahead: {hot.map((h) => `${relativeDay(h.date, today)} ${Math.round(h.tMax)} °C`).join(', ')}</p>
+        <div className="rounded-xl border border-field bg-warning-tint p-4">
+          <p className="font-medium">Hot days ahead: {hot.map((h) => `${relativeDay(h.date, today)} ${Math.round(h.tMax)} °C`).join(', ')}</p>
           <p className="mt-1 text-ink-2">{sp.heatAdvice}</p>
         </div>
       )}
 
       <section aria-labelledby="log-h" className="space-y-3" id="log">
-        <h2 id="log-h" className="text-[21px] font-bold">Record something</h2>
+        <h2 id="log-h" className="text-heading">Record something</h2>
         <div className="flex flex-wrap gap-2">
           {LOGS.filter((l) => !l.only || l.only(group.species)).map((l) => (
             <button
@@ -357,7 +372,7 @@ function GroupDetail({ group, farms, insights, onBack, onEdit }: { group: Animal
               type="button"
               aria-pressed={log === l.kind}
               onClick={() => setLog(log === l.kind ? null : l.kind)}
-              className={`rounded-full border-2 px-3.5 py-1.5 font-bold ${log === l.kind ? 'border-forest bg-forest text-forest-ink' : 'border-line bg-card hover:border-ink-3'}`}
+              className={`rounded-full border-2 px-3.5 py-1.5 font-medium ${log === l.kind ? 'border-ink bg-ink text-paper' : 'border-line bg-paper hover:border-ink-3'}`}
             >
               {l.label}
             </button>
@@ -367,8 +382,8 @@ function GroupDetail({ group, farms, insights, onBack, onEdit }: { group: Animal
       </section>
 
       <section aria-labelledby="health-h" className="space-y-3">
-        <h2 id="health-h" className="text-[21px] font-bold">Health schedule</h2>
-        <ul className="divide-y divide-line-2 overflow-hidden rounded-xl border border-line bg-card">
+        <h2 id="health-h" className="text-heading">Health schedule</h2>
+        <ul className="divide-y divide-line-2 overflow-hidden rounded-xl border border-line bg-paper">
           {sched.filter((s) => s.status !== 'before').map((s) => (
             <li key={s.step.id} className="px-4 py-3.5">
               <StepRow s={s} today={today} onDone={() => setStepDone(stepDone === s.step.id ? null : s.step.id)} open={stepDone === s.step.id} />
@@ -379,7 +394,7 @@ function GroupDetail({ group, farms, insights, onBack, onEdit }: { group: Animal
           ))}
         </ul>
         {sched.some((s) => s.status === 'before') && (
-          <p className="text-sm text-ink-3">
+          <p className="text-label text-ink-3">
             {sched.filter((s) => s.status === 'before').map((s) => s.step.title).join(', ')}: due before you got them. Ask the seller or hatchery for the record.
           </p>
         )}
@@ -388,15 +403,15 @@ function GroupDetail({ group, farms, insights, onBack, onEdit }: { group: Animal
       {sp.eggs && <EggPanel group={group} events={events} today={today} />}
 
       <section aria-labelledby="feed-h" className="space-y-3">
-        <h2 id="feed-h" className="text-[21px] font-bold">Feed and care</h2>
-        <div className="rounded-xl border border-line bg-card p-4">
+        <h2 id="feed-h" className="text-heading">Feed and care</h2>
+        <div className="rounded-xl border border-line bg-paper p-4">
           {feed ? (
             <>
-              <p className="text-[17px]">
+              <p className="text-lead">
                 <b>{feed.feed}</b>: about <b className="num">{feed.kgPerDay < 10 ? feed.kgPerDay.toFixed(1) : Math.round(feed.kgPerDay)} kg a day</b> for {feed.head} {feed.head === 1 ? sp.one : sp.many}, so{' '}
                 <b className="num">{qtyText(Math.ceil(feed.bags25 * 4) / 4)} bags (25 kg)</b> this week.
               </p>
-              <p className="mt-1 text-sm text-ink-3">{feed.note ?? `About ${Math.round(feed.gPerDay)} g per ${sp.one} a day, typical for this age. Hot weather lowers it.`}</p>
+              <p className="mt-1 text-label text-ink-3">{feed.note ?? `About ${Math.round(feed.gPerDay)} g per ${sp.one} a day, typical for this age. Hot weather lowers it.`}</p>
             </>
           ) : group.species === 'catfish' ? (
             <p>Weigh a sample of fish (use "Weight" above) and the daily feed is worked out from it.</p>
@@ -412,26 +427,26 @@ function GroupDetail({ group, farms, insights, onBack, onEdit }: { group: Animal
       </section>
 
       <section aria-labelledby="money-h" className="space-y-3">
-        <h2 id="money-h" className="text-[21px] font-bold">Money</h2>
-        <dl className="grid grid-cols-3 gap-3 rounded-xl border border-line bg-card p-4">
-          <div><dt className="eyebrow">Spent</dt><dd className="num text-xl font-bold">{naira(m.spent, true)}</dd></div>
-          <div><dt className="eyebrow">Received</dt><dd className="num text-xl font-bold">{naira(m.received, true)}</dd></div>
-          <div><dt className="eyebrow">So far</dt><dd className={`num text-xl font-bold ${m.net < 0 ? 'text-clay' : 'text-leaf'}`}>{m.net < 0 ? '−' : '+'}{naira(Math.abs(m.net), true)}</dd></div>
+        <h2 id="money-h" className="text-heading">Money</h2>
+        <dl className="grid grid-cols-3 gap-3 rounded-xl border border-line bg-paper p-4">
+          <div><dt className="stat-label">Spent</dt><dd className="num text-figure font-medium">{naira(m.spent, true)}</dd></div>
+          <div><dt className="stat-label">Received</dt><dd className="num text-figure font-medium">{naira(m.received, true)}</dd></div>
+          <div><dt className="stat-label">So far</dt><dd className={`num text-figure font-medium ${m.net < 0 ? 'text-danger' : 'text-field'}`}>{m.net < 0 ? '−' : '+'}{naira(Math.abs(m.net), true)}</dd></div>
         </dl>
-        {n > 0 && m.spent > 0 && <p className="text-sm text-ink-3">Cost so far per {sp.one} still here: {naira(Math.round(m.spent / n))}.</p>}
+        {n > 0 && m.spent > 0 && <p className="text-label text-ink-3">Cost so far per {sp.one} still here: {naira(Math.round(m.spent / n))}.</p>}
       </section>
 
       <section aria-labelledby="history-h" className="space-y-3">
-        <h2 id="history-h" className="text-[21px] font-bold">Record</h2>
+        <h2 id="history-h" className="text-heading">Record</h2>
         {recent.length === 0 ? (
           <p className="text-ink-2">Nothing recorded yet.</p>
         ) : (
-          <ul className="divide-y divide-line-2 rounded-xl border border-line bg-card" aria-label="Record">
+          <ul className="divide-y divide-line-2 rounded-xl border border-line bg-paper" aria-label="Record">
             {recent.map((e) => (
               <li key={e.id} className="flex items-center gap-3 px-4 py-2.5">
-                <span className="num w-16 shrink-0 text-sm text-ink-3">{shortDate(e.date)}</span>
+                <span className="num w-16 shrink-0 text-label text-ink-3">{shortDate(e.date)}</span>
                 <span className="min-w-0 flex-1">{describe(e, group)}</span>
-                <button type="button" onClick={() => hub.deleteEvent(group.id, e.id)} className="rounded-full p-2 text-ink-3 hover:bg-paper hover:text-clay" aria-label="Delete this entry">
+                <button type="button" onClick={() => hub.deleteEvent(group.id, e.id)} className="rounded-full p-2 text-ink-3 hover:bg-panel hover:text-danger" aria-label="Delete this entry">
                   <Trash2 className="h-4 w-4" aria-hidden />
                 </button>
               </li>
@@ -439,22 +454,22 @@ function GroupDetail({ group, farms, insights, onBack, onEdit }: { group: Animal
           </ul>
         )}
         {sorted.length > recent.length && (
-          <button type="button" className="font-bold text-leaf hover:underline" onClick={() => setAllRecords(true)}>
+          <button type="button" className="font-medium text-field hover:underline" onClick={() => setAllRecords(true)}>
             Show all {sorted.length} entries
           </button>
         )}
       </section>
 
       <div className="flex flex-wrap gap-2 border-t border-line pt-6">
-        <button type="button" className="btn btn-ghost press" onClick={() => nav.go('ask', { ask: `About my ${sp.many} (${group.name}, ${n} ${sp.many}, ${ageText(age)} old): ` })}>
+        <button type="button" className="btn btn-secondary press" onClick={() => nav.go('ask', { ask: `About my ${sp.many} (${group.name}, ${n} ${sp.many}, ${ageText(age)} old): ` })}>
           Ask the advisor about them
         </button>
-        <button type="button" className="btn btn-ghost press" onClick={() => hub.saveGroup({ ...group, closed: !group.closed })}>
+        <button type="button" className="btn btn-secondary press" onClick={() => hub.saveGroup({ ...group, closed: !group.closed })}>
           {group.closed ? 'Reopen this group' : 'Mark as finished (all sold)'}
         </button>
         <button
           type="button"
-          className="btn press text-clay"
+          className="btn press text-danger"
           onClick={() => {
             if (confirm(`Delete ${group.name} and its whole record? This cannot be undone.`)) {
               hub.deleteGroup(group.id);
@@ -471,25 +486,25 @@ function GroupDetail({ group, farms, insights, onBack, onEdit }: { group: Animal
 
 function StepRow({ s, today, onDone, open }: { s: ScheduledStep; today: string; onDone: () => void; open: boolean }) {
   const chip: [string, string] =
-    s.status === 'overdue' ? ['bg-clay-soft text-clay', 'Overdue']
-    : s.status === 'due' ? ['bg-sun-soft text-sun', 'Due now']
-    : s.status === 'upcoming' ? ['bg-paper text-ink-2', (() => { const d = daysBetween(today, s.start); return d === 1 ? 'Tomorrow' : `In ${d} days`; })()]
-    : s.status === 'missed' ? ['bg-paper text-ink-3', 'Missed']
-    : s.status === 'done' && s.doneOn ? ['bg-leaf-soft text-leaf', `Done ${shortDate(s.doneOn)}`]
+    s.status === 'overdue' ? ['bg-danger-tint text-danger', 'Overdue']
+    : s.status === 'due' ? ['bg-warning-tint text-warning', 'Due now']
+    : s.status === 'upcoming' ? ['bg-panel text-ink-2', (() => { const d = daysBetween(today, s.start); return d === 1 ? 'Tomorrow' : `In ${d} days`; })()]
+    : s.status === 'missed' ? ['bg-panel text-ink-3', 'Missed']
+    : s.status === 'done' && s.doneOn ? ['bg-field-tint text-field', `Done ${shortDate(s.doneOn)}`]
     : ['', ''];
   return (
     <div className="flex items-start gap-3">
       <div className="min-w-0 flex-1">
-        <p className="font-bold leading-snug">{s.step.title}</p>
-        <p className="mt-0.5 text-[14px] text-ink-2">
-          <span className={`mr-2 inline-block rounded-full px-2 py-0.5 text-[13px] font-bold ${chip[0]}`}>{chip[1]}</span>
+        <p className="font-medium leading-snug">{s.step.title}</p>
+        <p className="mt-0.5 text-label text-ink-2">
+          <span className={`mr-2 inline-block rounded-full px-2 py-0.5 text-caption font-medium ${chip[0]}`}>{chip[1]}</span>
           {s.status === 'missed' ? 'Ask your vet whether to give it now.' : s.status !== 'done' ? `${shortDate(s.start)} to ${shortDate(s.end)}` : s.step.repeatDays ? `Next from ${shortDate(s.start)}` : ''}
           {s.doneOn && s.status !== 'done' && `, last done ${shortDate(s.doneOn)}`}
         </p>
-        <details className="mt-1 text-[15px] text-ink-2">
-          <summary className="cursor-pointer text-sm font-bold text-ink-3">How</summary>
+        <details className="mt-1 text-body text-ink-2">
+          <summary className="cursor-pointer text-label font-medium text-ink-3">How</summary>
           <p className="mt-1">{s.step.how}</p>
-          <p className="mt-1 text-sm text-ink-3">{s.step.source}{s.step.checkWithVet ? '. Timing varies by product.' : ''}</p>
+          <p className="mt-1 text-label text-ink-3">{s.step.source}{s.step.checkWithVet ? '. Timing varies by product.' : ''}</p>
         </details>
       </div>
       {s.status !== 'done' && (
@@ -498,7 +513,7 @@ function StepRow({ s, today, onDone, open }: { s: ScheduledStep; today: string; 
           onClick={onDone}
           aria-expanded={open}
           aria-label={`Mark "${s.step.title}" as done`}
-          className={`btn shrink-0 px-3 py-1.5 text-sm ${!open && (s.status === 'due' || s.status === 'overdue') ? 'btn-primary' : 'btn-ghost'}`}
+          className={`btn shrink-0 px-3 py-1.5 text-label ${!open && (s.status === 'due' || s.status === 'overdue') ? 'btn-primary' : 'btn-secondary'}`}
         >
           <Check className="h-4 w-4" aria-hidden /> Done
         </button>
@@ -598,7 +613,7 @@ function LogForm({ kind, group, events, stepId, stepTitle, onDone }: { kind: Ani
 
   const money = (label: string) => (
     <label className="block">
-      <span className="mb-1 block font-bold">{label}</span>
+      <span className="mb-1 block font-medium">{label}</span>
       <span className="relative block">
         <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-ink-3">₦</span>
         <NumberInput className="field num pl-7" grouped value={amount} onChange={setAmount} aria-label={label} />
@@ -607,22 +622,22 @@ function LogForm({ kind, group, events, stepId, stepTitle, onDone }: { kind: Ani
   );
 
   return (
-    <form onSubmit={submit} className="mt-3 space-y-4 rounded-xl bg-paper p-4 ring-1 ring-line" aria-label={stepTitle ? `Done: ${stepTitle}` : `Record ${kind}`}>
+    <form onSubmit={submit} className="mt-3 space-y-4 rounded-xl bg-panel p-4 ring-1 ring-line" aria-label={stepTitle ? `Done: ${stepTitle}` : `Record ${kind}`}>
       <div className="grid gap-4 sm:grid-cols-2">
         <label className="block">
-          <span className="mb-1 block font-bold">Day</span>
+          <span className="mb-1 block font-medium">Day</span>
           <input className="field num" type="date" value={date} max={today} onChange={(e) => setDate(e.target.value)} />
         </label>
         {(kind === 'eggs' || kind === 'died' || kind === 'sold' || kind === 'eaten' || kind === 'added') && (
           <label className="block">
-            <span className="mb-1 block font-bold">{kind === 'eggs' ? 'Eggs collected' : `How many ${sp.many}`}</span>
+            <span className="mb-1 block font-medium">{kind === 'eggs' ? 'Eggs collected' : `How many ${sp.many}`}</span>
             <NumberInput className="field num" value={count} onChange={setCount} aria-label={kind === 'eggs' ? 'Eggs collected' : `How many ${sp.many}`} />
-            {kind === 'eggs' && count > 0 && have > 0 && <span className="mt-1 block text-sm text-ink-3">{Math.round((count / have) * 100)}% of {have} hens, {qtyText(Math.floor((count / 30) * 4) / 4)} crates</span>}
+            {kind === 'eggs' && count > 0 && have > 0 && <span className="mt-1 block text-label text-ink-3">{Math.round((count / have) * 100)}% of {have} hens, {qtyText(Math.floor((count / 30) * 4) / 4)} crates</span>}
           </label>
         )}
         {kind === 'died' && (
           <label className="block">
-            <span className="mb-1 block font-bold">What happened?</span>
+            <span className="mb-1 block font-medium">What happened?</span>
             <select className="field" value={note} onChange={(e) => setNote(e.target.value)}>
               {CAUSES.map((c) => <option key={c}>{c}</option>)}
             </select>
@@ -632,7 +647,7 @@ function LogForm({ kind, group, events, stepId, stepTitle, onDone }: { kind: Ani
         {kind === 'income' && (
           <>
             <label className="block">
-              <span className="mb-1 block font-bold">What was sold</span>
+              <span className="mb-1 block font-medium">What was sold</span>
               <input className="field" value={note} onChange={(e) => setNote(e.target.value)} placeholder={sp.eggs ? 'e.g. 20 crates of eggs' : 'e.g. manure, milk'} maxLength={60} />
             </label>
             {money('Total received')}
@@ -641,7 +656,7 @@ function LogForm({ kind, group, events, stepId, stepTitle, onDone }: { kind: Ani
         {kind === 'cost' && (
           <>
             <label className="block">
-              <span className="mb-1 block font-bold">For</span>
+              <span className="mb-1 block font-medium">For</span>
               <select className="field" value={category} onChange={(e) => setCategory(e.target.value as typeof category)}>
                 <option value="feed">Feed</option>
                 <option value="medicine">Medicine and vaccines</option>
@@ -655,18 +670,18 @@ function LogForm({ kind, group, events, stepId, stepTitle, onDone }: { kind: Ani
           group.species === 'catfish' ? (
             <>
               <label className="block">
-                <span className="mb-1 block font-bold">Total weight of the sample (kg)</span>
+                <span className="mb-1 block font-medium">Total weight of the sample (kg)</span>
                 <NumberInput className="field num" value={kg} onChange={setKg} aria-label="Total weight in kg" />
               </label>
               <label className="block">
-                <span className="mb-1 block font-bold">Number of fish weighed</span>
+                <span className="mb-1 block font-medium">Number of fish weighed</span>
                 <NumberInput className="field num" value={weighed} onChange={setWeighed} aria-label="Number of fish weighed" />
-                {kg > 0 && weighed > 0 && <span className="mt-1 block text-sm text-ink-3">Average {Math.round((kg / weighed) * 1000)} g</span>}
+                {kg > 0 && weighed > 0 && <span className="mt-1 block text-label text-ink-3">Average {Math.round((kg / weighed) * 1000)} g</span>}
               </label>
             </>
           ) : (
             <label className="block">
-              <span className="mb-1 block font-bold">Average weight (kg)</span>
+              <span className="mb-1 block font-medium">Average weight (kg)</span>
               <NumberInput className="field num" value={kg} onChange={setKg} aria-label="Average weight in kg" />
             </label>
           )
@@ -674,34 +689,34 @@ function LogForm({ kind, group, events, stepId, stepTitle, onDone }: { kind: Ani
         {kind === 'health' && (
           <>
             <label className="block">
-              <span className="mb-1 block font-bold">{stepId ? 'Vaccine or medicine used' : 'Medicine or vaccine'} {stepId && <span className="font-normal text-ink-3">(optional)</span>}</span>
+              <span className="mb-1 block font-medium">{stepId ? 'Vaccine or medicine used' : 'Medicine or vaccine'} {stepId && <span className="font-normal text-ink-3">(optional)</span>}</span>
               <input className="field" value={product} onChange={(e) => setProduct(e.target.value)} placeholder="Name on the pack" maxLength={60} />
             </label>
             <label className="block">
-              <span className="mb-1 block font-bold">Withdrawal, meat (days)</span>
+              <span className="mb-1 block font-medium">Withdrawal, meat (days)</span>
               <NumberInput className="field num" value={meatDays} onChange={setMeatDays} aria-label="Meat withdrawal days" />
-              <span className="mt-1 block text-sm text-ink-3">Copy it from the label. 0 if none.</span>
+              <span className="mt-1 block text-label text-ink-3">Copy it from the label. 0 if none.</span>
             </label>
             {sp.eggs && (
               <label className="block">
-                <span className="mb-1 block font-bold">Withdrawal, eggs (days)</span>
+                <span className="mb-1 block font-medium">Withdrawal, eggs (days)</span>
                 <NumberInput className="field num" value={eggDays} onChange={setEggDays} aria-label="Egg withdrawal days" />
               </label>
             )}
             {money('Cost (optional)')}
             {!stepId && (
               <label className="block">
-                <span className="mb-1 block font-bold">Why <span className="font-normal text-ink-3">(optional)</span></span>
+                <span className="mb-1 block font-medium">Why <span className="font-normal text-ink-3">(optional)</span></span>
                 <input className="field" value={note} onChange={(e) => setNote(e.target.value)} placeholder="e.g. coughing, bloody droppings" maxLength={80} />
               </label>
             )}
           </>
         )}
       </div>
-      {error && <p role="alert" className="text-clay">{error}</p>}
+      {error && <p role="alert" className="text-danger">{error}</p>}
       <div className="flex gap-2">
         <button type="submit" className="btn btn-primary press">Save</button>
-        <button type="button" className="btn btn-ghost press" onClick={onDone}>Cancel</button>
+        <button type="button" className="btn btn-secondary press" onClick={onDone}>Cancel</button>
       </div>
     </form>
   );
@@ -714,15 +729,15 @@ function EggPanel({ group, events, today }: { group: AnimalGroup; events: Animal
   const change = s.rate7 != null && s.ratePrev7 != null && s.ratePrev7 > 0 ? s.rate7 / s.ratePrev7 - 1 : null;
   return (
     <section aria-labelledby="eggs-h" className="space-y-3">
-      <h2 id="eggs-h" className="text-[21px] font-bold">Eggs</h2>
-      <div className="rounded-xl border border-line bg-card p-4">
+      <h2 id="eggs-h" className="text-heading">Eggs</h2>
+      <div className="rounded-xl border border-line bg-paper p-4">
         <div className="flex flex-wrap items-baseline gap-x-6 gap-y-1">
           <p>
-            <span className="eyebrow block">Laying this week</span>
-            <span className="num text-3xl font-bold">{s.rate7 != null ? `${Math.round(s.rate7 * 100)}%` : '–'}</span>
+            <span className="stat-label block">Laying this week</span>
+            <span className="num text-figure font-medium">{s.rate7 != null ? `${Math.round(s.rate7 * 100)}%` : '–'}</span>
           </p>
           {change != null && (
-            <p className={`font-bold ${change <= -0.1 ? 'text-clay' : change >= 0 ? 'text-leaf' : 'text-ink-2'}`}>
+            <p className={`font-medium ${change <= -0.1 ? 'text-danger' : change >= 0 ? 'text-field' : 'text-ink-2'}`}>
               {change >= 0 ? '+' : '−'}{Math.abs(Math.round(change * 100))}% on last week
             </p>
           )}
@@ -732,17 +747,17 @@ function EggPanel({ group, events, today }: { group: AnimalGroup; events: Animal
           {s.days.map((d) => (
             <div key={d.date} className="flex h-full flex-1 flex-col justify-end">
               <div
-                className={`w-full rounded-t-[3px] origin-bottom [animation:grow-y_500ms_var(--ease-out)_both] ${d.rate == null ? 'bg-line-2' : d.date === today ? 'bg-maize' : 'bg-leaf'}`}
+                className={`w-full rounded-t-[3px] origin-bottom ${d.rate == null ? 'bg-line-2' : d.date === today ? 'bg-field' : 'bg-field'}`}
                 style={{ height: d.rate == null ? '4px' : `${Math.max(4, Math.min(100, d.rate * 100))}%` }}
               />
             </div>
           ))}
         </div>
-        <div className="mt-1 flex justify-between text-[12px] text-ink-3">
+        <div className="mt-1 flex justify-between text-caption text-ink-3">
           <span>{shortDate(s.days[0].date)}</span>
           <span>Today</span>
         </div>
-        {s.rate7 == null && <p className="mt-3 text-sm text-ink-3">Log eggs on at least 3 days to see the laying rate.</p>}
+        {s.rate7 == null && <p className="mt-3 text-label text-ink-3">Log eggs on at least 3 days to see the laying rate.</p>}
       </div>
     </section>
   );

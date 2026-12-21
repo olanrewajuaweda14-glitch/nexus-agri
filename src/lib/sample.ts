@@ -1,12 +1,14 @@
 /**
- * The sample farm: one maize field, a laying flock and a few goats, and a
- * store with something running low, so every screen has something real to
- * show. All ids start with "sample" and can be removed in one go.
+ * The sample farm: one maize field, a laying flock and a few goats, a store
+ * with something running low, a savings goal and money owed both ways, so
+ * every screen has something real to show. All ids start with "sample" and
+ * can be removed in one go.
  */
 import type { Farm } from './types';
 import { addDays, localToday } from './dates';
 import type { AnimalEvent, AnimalGroup } from './livestock';
 import type { StockItem, StockMove } from './stock';
+import type { Debt, SavingsGoal } from './moni';
 
 export const SAMPLE_FARM = (): Farm => ({
   id: 'sample',
@@ -22,7 +24,7 @@ export const SAMPLE_FARM = (): Farm => ({
   createdAt: new Date().toISOString(),
 });
 
-export function sampleHub(): { groups: AnimalGroup[]; events: Record<string, AnimalEvent[]>; stock: StockItem[]; moves: StockMove[] } {
+export function sampleHub(): { groups: AnimalGroup[]; events: Record<string, AnimalEvent[]>; stock: StockItem[]; moves: StockMove[]; savings: SavingsGoal[]; debts: Debt[] } {
   const today = localToday();
   const d = (n: number) => addDays(today, -n);
   const created = new Date().toISOString();
@@ -42,6 +44,9 @@ export function sampleHub(): { groups: AnimalGroup[]; events: Record<string, Ani
     e({ date: d(9), kind: 'income', amount: 252_000, note: '60 crates of eggs' }),
     e({ date: d(2), kind: 'income', amount: 234_000, note: '55 crates of eggs' }),
   ];
+  // Eggs sold on credit, part paid: the payment sits in the flock's money like any other.
+  const eggPayment = e({ date: d(3), kind: 'income', amount: 50_000, note: 'Payment from Mama Tola: 30 crates of eggs' });
+  layerEvents.push(eggPayment);
   // Laying well, around 88% of 298 hens.
   const pattern = [266, 262, 270, 259, 264, 268, 261, 263, 267, 258, 265, 262, 260, 264];
   pattern.forEach((n, k) => layerEvents.push(e({ date: d(13 - k), kind: 'eggs', count: n })));
@@ -69,5 +74,47 @@ export function sampleHub(): { groups: AnimalGroup[]; events: Record<string, Ani
     { id: 'sample-m006', itemId: 'sample-lasota', date: d(25), kind: 'in', qty: 3, amount: 4_500 },
     { id: 'sample-m007', itemId: 'sample-lasota', date: d(21), kind: 'out', qty: 2, note: 'Layer booster' },
   ];
-  return { groups: [layers, goats], events: { [layers.id]: layerEvents, [goats.id]: goatEvents }, stock, moves };
+  const savings: SavingsGoal[] = [
+    {
+      id: 'sample-goal',
+      name: 'Seed and fertilizer for the next planting',
+      target: 400_000,
+      by: d(-120),
+      createdAt: `${d(30)}T08:00:00.000Z`,
+      deposits: [
+        { id: 'sample-dep1', date: d(28), amount: 50_000 },
+        { id: 'sample-dep2', date: d(14), amount: 40_000, note: 'From the egg money' },
+        { id: 'sample-dep3', date: d(2), amount: 30_000 },
+      ],
+    },
+  ];
+  const debts: Debt[] = [
+    {
+      id: 'sample-debt-eggs',
+      dir: 'owed-to-me',
+      who: 'Mama Tola, Bodija market',
+      what: '30 crates of eggs',
+      amount: 129_000,
+      date: d(6),
+      due: d(-1),
+      part: `g:${layers.id}`,
+      kind: 'eggs',
+      payments: [{ id: 'sample-pay1', date: d(3), amount: 50_000, filed: { to: 'group', groupId: layers.id, eventId: eggPayment.id } }],
+      createdAt: `${d(6)}T10:00:00.000Z`,
+    },
+    {
+      id: 'sample-debt-tractor',
+      dir: 'i-owe',
+      who: 'Tractor hire, Akinyele',
+      what: 'Ploughing and harrowing, 2 ha',
+      amount: 110_000,
+      date: d(40),
+      due: d(-10),
+      part: 'f:sample',
+      kind: 'labour',
+      payments: [],
+      createdAt: `${d(40)}T09:00:00.000Z`,
+    },
+  ];
+  return { groups: [layers, goats], events: { [layers.id]: layerEvents, [goats.id]: goatEvents }, stock, moves, savings, debts };
 }

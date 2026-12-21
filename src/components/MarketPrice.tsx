@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Store } from 'lucide-react';
+import { Storefront as Store } from './icons';
 import type { CropId } from '../lib/types';
 import type { PriceSummary } from '../lib/data/prices';
 import { getPrices } from '../lib/data/api';
@@ -31,7 +31,7 @@ export function MarketPrice({ state, cropName, onUse, usedPrice }: { state: Stat
   if (state.status === 'loading') return <Skeleton className="h-40" />;
   if (state.status === 'error') {
     return (
-      <div className="card flex gap-3 p-4 text-sm text-ink-2">
+      <div className="card flex gap-3 p-4 text-label text-ink-2">
         <Store className="mt-0.5 h-5 w-5 shrink-0 text-ink-3" aria-hidden />
         <p>Market prices aren't available right now. {state.message}</p>
       </div>
@@ -40,7 +40,7 @@ export function MarketPrice({ state, cropName, onUse, usedPrice }: { state: Stat
   const s = state.summary;
   if (!s) {
     return (
-      <div className="card flex gap-3 p-4 text-sm text-ink-2">
+      <div className="card flex gap-3 p-4 text-label text-ink-2">
         <Store className="mt-0.5 h-5 w-5 shrink-0 text-ink-3" aria-hidden />
         <p>No monitored market reports {cropName.toLowerCase()} prices near you yet. Ask buyers at your nearest market and enter the price yourself.</p>
       </div>
@@ -63,40 +63,40 @@ export function MarketPrice({ state, cropName, onUse, usedPrice }: { state: Stat
     <div className="card space-y-4 p-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <div className="eyebrow">{s.pricetype}, {s.commodity}</div>
+          <div className="stat-label">{s.pricetype}, {s.commodity}</div>
           <div className="mt-1 flex items-baseline gap-2">
-            <span className="num text-3xl font-medium">{naira(s.latest.perTon / 10)}</span>
-            <span className="text-sm text-ink-3">per 100 kg bag</span>
+            <span className="num text-figure font-medium">{naira(s.latest.perTon / 10)}</span>
+            <span className="text-label text-ink-3">per 100 kg bag</span>
           </div>
-          <p className="mt-0.5 text-sm text-ink-2">
+          <p className="mt-0.5 text-label text-ink-2">
             {s.market}, {s.admin1}, {s.distanceKm < 5 ? 'near you' : `${s.distanceKm} km away`}, {monthLabel(s.latest.month)}
-            {change != null && <span className={change >= 0 ? 'text-leaf' : 'text-clay'}>, {change >= 0 ? '+' : ''}{change}% on a year ago</span>}
+            {change != null && <span className={change >= 0 ? 'text-field' : 'text-danger'}>, {change >= 0 ? '+' : ''}{change}% on a year ago</span>}
           </p>
         </div>
         {onUse && (
-          <button type="button" className="btn btn-ghost press px-3 py-1.5 text-sm" onClick={() => onUse(s.latest.perTon)} disabled={usedPrice === s.latest.perTon}>
+          <button type="button" className="btn btn-secondary press px-3 py-1.5 text-label" onClick={() => onUse(s.latest.perTon)} disabled={usedPrice === s.latest.perTon}>
             {usedPrice === s.latest.perTon ? 'Using this price' : `Use ${naira(s.latest.perTon, true)}/t`}
           </button>
         )}
       </div>
 
       <svg viewBox={`0 0 ${W} ${H}`} className="h-14 w-full" preserveAspectRatio="none" role="img" aria-label={`Price over the last ${s.history.length} months, from ${naira(lo / 10)} to ${naira(hi / 10)} per bag`}>
-        <polyline points={pts} fill="none" stroke="var(--color-leaf)" strokeWidth="2" vectorEffect="non-scaling-stroke" pathLength={1} className="draw" />
+        <polyline points={pts} fill="none" stroke="var(--color-field)" strokeWidth="2" vectorEffect="non-scaling-stroke" pathLength={1} className="draw" />
       </svg>
-      <div className="flex justify-between text-[11px] text-ink-3">
+      <div className="flex justify-between text-caption text-ink-3">
         <span>{monthLabel(s.history[0].month)}</span>
         <span>{naira(lo / 10, true)} – {naira(hi / 10, true)} per bag</span>
         <span>{monthLabel(s.latest.month)}</span>
       </div>
 
       {s.seasonal && low != null && high != null && swing != null && (
-        <p className="rounded-lg bg-paper px-3 py-2 text-sm">
+        <p className="rounded-lg bg-panel px-3 py-2 text-label">
           In past years {cropName.toLowerCase()} here was usually cheapest in <b>{monthName(low)}</b> and dearest in <b>{monthName(high)}</b>, about <b>{swing}%</b> apart
           {s.seasonalSource !== 'market' && <span className="text-ink-3"> ({s.seasonalSource === 'state' ? 'pattern from markets in the same state' : 'national pattern'})</span>}.
         </p>
       )}
       {s.nearby.length > 0 && (
-        <details className="text-sm">
+        <details className="text-label">
           <summary className="cursor-pointer text-ink-2">Other markets</summary>
           <ul className="mt-2 space-y-1">
             {s.nearby.map((n) => (
@@ -108,9 +108,9 @@ export function MarketPrice({ state, cropName, onUse, usedPrice }: { state: Stat
           </ul>
         </details>
       )}
-      <div className="flex flex-wrap items-center gap-2 text-xs text-ink-3">
+      <div className="flex flex-wrap items-center gap-2 text-caption text-ink-3">
         <SourceTag>WFP market monitoring</SourceTag>
-        {s.ageMonths > 2 && <span className="text-sun">Latest report is {s.ageMonths} months old.</span>}
+        {s.ageMonths > 2 && <span className="text-warning">Latest report is {s.ageMonths} months old.</span>}
         {state.stale && <span>Offline copy.</span>}
         <span>{s.pricetype === 'Wholesale' ? 'Market wholesale price — farm-gate offers are usually lower.' : 'Retail price — traders pay farmers less.'}</span>
       </div>

@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Image, MessageSquareText } from 'lucide-react';
+import { Image, ChatText as MessageSquareText } from './icons';
 import type { Farm } from '../lib/types';
 import type { Insights } from '../lib/useInsights';
 import { addDays, localToday } from '../lib/dates';
@@ -63,9 +63,9 @@ export function WeekCard({ farms, insights }: { farms: Farm[]; insights: Record<
 
   const stats = [
     r.eggs && { label: 'Eggs', value: r.eggs.total.toLocaleString('en-NG'), note: [r.eggs.rate != null ? `${pct(r.eggs.rate)} laying` : '', eggTrend(r) ?? ''].filter(Boolean).join(', ') },
-    (r.money.in || r.money.out) && { label: r.money.net >= 0 ? 'Money ahead' : 'Money behind', value: naira(Math.abs(r.money.net), true), note: `in ${naira(r.money.in, true)}, out ${naira(r.money.out, true)}`, tone: r.money.net >= 0 ? 'text-leaf' : 'text-clay' },
+    (r.money.in || r.money.out) && { label: r.money.net >= 0 ? 'Money ahead' : 'Money behind', value: naira(Math.abs(r.money.net), true), note: `in ${naira(r.money.in, true)}, out ${naira(r.money.out, true)}`, tone: r.money.net >= 0 ? 'text-field' : 'text-danger' },
     r.rainMm != null && { label: 'Rain', value: `${Math.round(r.rainMm)} mm`, note: 'over the 7 days' },
-    r.animals.length > 0 && { label: 'Animals lost', value: r.losses ? String(r.losses) : 'None', note: r.sold ? `${r.sold} sold` : '', tone: r.losses ? 'text-clay' : undefined },
+    r.animals.length > 0 && { label: 'Animals lost', value: r.losses ? String(r.losses) : 'None', note: r.sold ? `${r.sold} sold` : '', tone: r.losses ? 'text-danger' : undefined },
   ].filter(Boolean) as { label: string; value: string; note: string; tone?: string }[];
 
   if (!stats.length) return null;
@@ -73,27 +73,27 @@ export function WeekCard({ farms, insights }: { farms: Farm[]; insights: Record<
   return (
     <section className="space-y-3" aria-labelledby="week-h">
       <div className="flex flex-wrap items-baseline justify-between gap-x-3">
-        <h2 id="week-h" className="text-[21px] font-bold">The last 7 days</h2>
-        <span className="text-sm text-ink-3">{weekLabel(r)}</span>
+        <h2 id="week-h" className="text-heading">The last 7 days</h2>
+        <span className="text-label text-ink-3">{weekLabel(r)}</span>
       </div>
-      <dl className="grid grid-cols-2 gap-x-4 gap-y-4 rounded-xl border border-line bg-card p-4 sm:grid-cols-4">
+      <dl className="grid grid-cols-2 gap-x-4 gap-y-4 rounded-xl border border-line bg-paper p-4 sm:grid-cols-4">
         {stats.map((s) => (
           <div key={s.label} className="min-w-0">
-            <dt className="eyebrow">{s.label}</dt>
-            <dd className={`num text-2xl font-bold ${s.tone ?? ''}`}>{s.value}</dd>
-            {s.note && <dd className="text-[13px] text-ink-3">{s.note}</dd>}
+            <dt className="stat-label">{s.label}</dt>
+            <dd className={`num text-figure font-medium ${s.tone ?? ''}`}>{s.value}</dd>
+            {s.note && <dd className="text-caption text-ink-3">{s.note}</dd>}
           </div>
         ))}
       </dl>
       <div className="flex flex-wrap gap-2">
-        <button type="button" className="btn btn-ghost press" onClick={sendPicture} disabled={busy}>
+        <button type="button" className="btn btn-secondary press" onClick={sendPicture} disabled={busy}>
           <Image className="h-4 w-4" aria-hidden /> {busy ? 'Making the picture…' : 'Send the week as a picture'}
         </button>
-        <button type="button" className="btn btn-ghost press" onClick={sendText}>
+        <button type="button" className="btn btn-secondary press" onClick={sendText}>
           <MessageSquareText className="h-4 w-4" aria-hidden /> Send as text
         </button>
       </div>
-      {note && <p role="status" className="text-sm text-ink-2">{note}</p>}
+      {note && <p role="status" className="text-label text-ink-2">{note}</p>}
     </section>
   );
 }

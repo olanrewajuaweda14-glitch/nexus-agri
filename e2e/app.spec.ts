@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { mockApi, nav, rawSources, startSample } from './mocks';
+import { mockApi, nav, rawSources, setUp, startSample } from './mocks';
 
 const errorsOf = (page: Page) => {
   const errors: string[] = [];
@@ -19,12 +19,12 @@ test.describe('plan', () => {
     await expect(page.getByRole('heading', { level: 1 })).toContainText('Maize, day');
     await expect(page.getByRole('img', { name: /Maize drawing at day 38/ })).toBeVisible();
     await expect(page.getByRole('status').filter({ hasText: /spray/i }).first()).toBeVisible();
-    await expect(page.getByText('Do now', { exact: true })).toBeVisible();
+    await expect(page.getByRole('heading', { name: /^Do now \d+$/ })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'First weeding' })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Top-dress with urea' })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Next 8 days' })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Later this season' })).toBeVisible();
-    await expect(page.getByRole('img', { name: /0 of \d+ jobs done/ })).toBeVisible();
+    await expect(page.getByText(/^0 of \d+ jobs done this week$/)).toBeVisible();
     expect(errors).toEqual([]);
   });
 
@@ -39,22 +39,22 @@ test.describe('plan', () => {
     await expect(details).toHaveCount(1);
   });
 
-  test('ticking a job fills the ring and survives a reload', async ({ page }) => {
+  test('ticking a job counts it and survives a reload', async ({ page }) => {
     await mockApi(page);
     await startSample(page);
-    const ring = page.getByRole('img', { name: /jobs done this week/ });
-    const total = Number((await ring.getAttribute('aria-label'))!.match(/of (\d+)/)![1]);
+    const count = page.getByText(/^\d+ of \d+ jobs done this week$/);
+    const total = Number((await count.textContent())!.match(/of (\d+)/)![1]);
 
     await page.getByRole('button', { name: 'Mark "Top-dress with urea" as done' }).click();
-    await expect(ring).toHaveAttribute('aria-label', `1 of ${total} jobs done this week`);
+    await expect(count).toHaveText(`1 of ${total} jobs done this week`);
     await expect(page.getByRole('button', { name: 'Mark "Top-dress with urea" as not done' })).toHaveAttribute('aria-pressed', 'true');
 
     await page.reload();
     await page.getByRole('heading', { name: "This week's plan" }).waitFor();
-    await expect(page.getByRole('img', { name: /jobs done this week/ })).toHaveAttribute('aria-label', `1 of ${total} jobs done this week`);
+    await expect(page.getByText(/jobs done this week$/)).toHaveText(`1 of ${total} jobs done this week`);
 
     await page.getByRole('button', { name: 'Mark "Top-dress with urea" as not done' }).click();
-    await expect(page.getByRole('img', { name: /jobs done this week/ })).toHaveAttribute('aria-label', `0 of ${total} jobs done this week`);
+    await expect(page.getByText(/jobs done this week$/)).toHaveText(`0 of ${total} jobs done this week`);
   });
 
   test('a failed forecast still shows calendar jobs with honest guidance', async ({ page }) => {
@@ -181,7 +181,7 @@ test.describe('farms', () => {
 
     const switcher = page.locator('button[aria-haspopup=listbox]');
     await switcher.click();
-    await page.getByRole('button', { name: 'Add a field' }).click();
+    await page.getByRole('listbox', { name: 'Fields' }).locator('..').getByRole('button', { name: 'Add a field' }).click();
     await expect(page.getByRole('heading', { name: 'Add a field' })).toBeVisible();
 
     const map = page.locator('.leaflet-container');
@@ -243,6 +243,9 @@ test.describe('deployment modes', () => {
   });
 });
 
+/** Every screen: the five sections and the tabs inside Fields and Money. */
+const SCREENS = ['Home', 'Plan', 'Weather', 'Field', 'Money', 'Animals', 'Farm money', 'Savings', 'Owed', 'Statement', 'Store', 'Ask'];
+
 test.describe('quality', () => {
   for (const reducedMotion of ['reduce', 'no-preference'] as const) {
     test(`nothing is left invisible (${reducedMotion} motion)`, async ({ browser }) => {
@@ -250,9 +253,9 @@ test.describe('quality', () => {
       const page = await ctx.newPage();
       await mockApi(page);
       await startSample(page);
-      for (const tab of ['Home', 'Tasks', 'Plan', 'Weather', 'Field', 'Animals', 'Health', 'Store', 'Money', 'Ask', 'Alerts']) {
+      for (const tab of SCREENS) {
         await nav(page, tab);
-        await page.waitForTimeout(reducedMotion === 'reduce' ? 100 : 2200);
+        await page.waitForTimeout(reducedMotion === 'reduce' ? 100 : 400);
         const hidden = await page.evaluate(() =>
           [...document.querySelectorAll('main *')]
             .filter((el) => el.getClientRects().length && parseFloat(getComputedStyle(el).opacity) < 0.05 && !el.closest('[aria-hidden="true"], [inert]') && el.textContent?.trim())
@@ -269,14 +272,14 @@ test.describe('quality', () => {
     const page = await ctx.newPage();
     await mockApi(page);
     await startSample(page);
-    for (const tab of ['Home', 'Tasks', 'Plan', 'Weather', 'Field', 'Animals', 'Health', 'Store', 'Money', 'Ask', 'Alerts']) {
+    for (const tab of SCREENS) {
       await nav(page, tab);
       await page.waitForTimeout(300);
       const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
       expect(overflow, `${tab} tab overflows by ${overflow}px`).toBeLessThanOrEqual(0);
     }
     await nav(page, 'Money');
-    for (const view of ['Whole farm', 'Budget', 'Buy list', 'Records', 'Sell or store']) {
+    for (const view of ['Budget', 'Buy list', 'Record book', 'Sell or store']) {
       await page.getByRole('radio', { name: view }).click();
       await page.waitForTimeout(300);
       const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
@@ -307,7 +310,7 @@ test.describe('season tools', () => {
     await mockApi(page);
     await startSample(page);
     await nav(page, 'Money');
-    await page.getByRole('radio', { name: 'Records' }).click();
+    await page.getByRole('radio', { name: 'Record book' }).click();
     await expect(page.getByRole('heading', { name: 'Farm record book' })).toBeVisible();
 
     const form = page.getByRole('form', { name: 'Add an entry' });
@@ -343,7 +346,7 @@ test.describe('season tools', () => {
 
     await page.reload();
     await nav(page, 'Money');
-    await page.getByRole('radio', { name: 'Records' }).click();
+    await page.getByRole('radio', { name: 'Record book' }).click();
     await expect(page.locator('#entries li')).toHaveCount(3);
   });
 
@@ -381,7 +384,7 @@ test.describe('farmer tools', () => {
   test('measure a field by tapping corners; a crossed boundary is refused', async ({ page }) => {
     await mockApi(page);
     await page.goto('/');
-    await page.getByRole('button', { name: 'Add a field' }).click();
+    await setUp(page, 'Add a field');
     const map = page.locator('.leaflet-container');
     await map.waitFor();
     await map.click({ position: { x: 160, y: 140 } });
@@ -457,33 +460,33 @@ test.describe('opening the app', () => {
     await mockApi(first);
     await startSample(first);
     await nav(first, 'Money');
-    await expect(first).toHaveURL(/#money$/);
+    await expect(first).toHaveURL(/#field-money$/);
 
     // Reload in the same tab keeps your place.
     await first.reload();
     await expect(first.getByRole('radio', { name: 'Budget' })).toBeVisible();
     await first.close();
 
-    // Opening the app again (new tab) starts on Home, even with #money in the address.
+    // Opening the app again (new tab) starts on Home, even with a field's money in the address.
     const again = await context.newPage();
     await mockApi(again);
-    await again.goto('/#money');
+    await again.goto('/#field-money');
     await expect(again.getByRole('heading', { level: 1 })).toHaveText(/^Good (morning|afternoon|evening)/);
-    await expect(again).not.toHaveURL(/#money/);
+    await expect(again).not.toHaveURL(/#field-money/);
     await expect(again.getByRole('list', { name: 'Fields' })).toContainText('Sample: maize near Ibadan');
 
     // A field on Home opens its plan; the logo comes back to Home.
     await again.getByRole('list', { name: 'Fields' }).getByRole('button', { name: /Sample: maize near Ibadan/ }).click();
     await expect(again.getByRole('heading', { name: "This week's plan" })).toBeVisible();
     await nav(again, 'Home');
-    await expect(again.getByRole('heading', { name: "This week's work" })).toBeVisible();
+    await expect(again.getByRole('heading', { name: 'This week', exact: true })).toBeVisible();
   });
 
   test('a new phone with nothing on it gets the welcome page', async ({ page }) => {
     await mockApi(page);
     await page.goto('/');
     await expect(page.getByRole('heading', { level: 1 })).toContainText('What your farm');
-    await page.getByRole('button', { name: 'Add a field' }).click();
+    await setUp(page, 'Add a field');
     await expect(page.getByRole('heading', { name: 'Add a field' })).toBeVisible();
     await page.getByRole('button', { name: 'Cancel' }).click();
     await expect(page.getByRole('heading', { level: 1 })).toContainText('What your farm');

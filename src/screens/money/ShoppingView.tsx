@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { PackagePlus, Share2 } from 'lucide-react';
+import { Package as PackagePlus, ShareNetwork as Share2 } from '../../components/icons';
 import type { Farm } from '../../lib/types';
 import type { Insights } from '../../lib/useInsights';
 import { shoppingList, shoppingTotal, type ShoppingItem } from '../../lib/engine/inputs';
@@ -56,9 +56,8 @@ export function ShoppingView({ farm, ins, onRecord }: { farm: Farm; ins: Insight
   return (
     <div className="space-y-8">
       <header className="space-y-2">
-        <div className="eyebrow">{crop.name}, {farm.sizeHa} ha, one season</div>
-        <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">What to buy</h1>
-        <p className="max-w-xl text-[15px] text-ink-2">
+        <h1 className="text-title ">What to buy</h1>
+        <p className="max-w-xl text-body text-ink-2">
           Worked out from the seed rate and fertilizer schedule for {crop.name.toLowerCase()} and the size of this field. Fertilizer is rounded up to whole 50 kg bags. Add the prices your dealer quotes to see the total.
         </p>
       </header>
@@ -70,7 +69,7 @@ export function ShoppingView({ farm, ins, onRecord }: { farm: Farm; ins: Insight
       </div>
 
       <Section title="Shopping list" id="shopping">
-        <ul className="card stagger divide-y divide-line-2">
+        <ul className="card divide-y divide-line-2">
           {items.map((it, i) => {
             const line = (prices[it.id] ?? 0) * it.buyUnits;
             const late = /^(by|before) \d{4}-/.test(it.when) && it.when.split(' ')[1] < today;
@@ -78,27 +77,27 @@ export function ShoppingView({ farm, ins, onRecord }: { farm: Farm; ins: Insight
               <li key={it.id} className="space-y-3 p-4" style={{ ['--i' as string]: i }}>
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
-                    <p className="font-bold">{it.name}</p>
-                    <p className="mt-0.5 text-sm text-ink-2">
+                    <p className="font-medium">{it.name}</p>
+                    <p className="mt-0.5 text-label text-ink-2">
                       {/^(by|before) \d{4}-/.test(it.when) ? (() => {
                         const [word, date] = it.when.split(' ');
                         const rel = relativeDay(date, today);
-                        return <>Needed {word} <span className={late ? 'font-medium text-clay' : ''}>{rel}</span>{rel !== shortDate(date) && <> ({shortDate(date)})</>}{late && ' — already passed'}</>;
+                        return <>Needed {word} <span className={late ? 'font-medium text-danger' : ''}>{rel}</span>{rel !== shortDate(date) && <> ({shortDate(date)})</>}{late && ' — already passed'}</>;
                       })() : <>Needed {it.when}</>}
                     </p>
                   </div>
                   <div className="shrink-0 text-right">
-                    <div className="num text-xl font-medium">{qtyText(it)}</div>
-                    {it.bags != null && <div className="num text-xs text-ink-3">{it.need.toLocaleString('en-NG')} kg needed</div>}
+                    <div className="num text-figure font-medium">{qtyText(it)}</div>
+                    {it.bags != null && <div className="num text-caption text-ink-3">{it.need.toLocaleString('en-NG')} kg needed</div>}
                   </div>
                 </div>
-                <p className="text-sm leading-relaxed text-ink-2">{it.note}</p>
+                <p className="text-label leading-relaxed text-ink-2">{it.note}</p>
                 <InStore it={it} late={late} />
                 {it.buyUnits > 0 && it.id !== 'inoculant' && (
                   buying === it.id ? (
                     <BoughtForm it={it} farm={farm} price={prices[it.id] ?? 0} onDone={() => setBuying(null)} />
                   ) : (
-                    <button type="button" className="inline-flex items-center gap-1.5 text-sm font-bold text-leaf hover:underline" onClick={() => setBuying(it.id)}>
+                    <button type="button" className="inline-flex items-center gap-1.5 text-label font-medium text-field hover:underline" onClick={() => setBuying(it.id)}>
                       <PackagePlus className="h-4 w-4" aria-hidden /> Bought some? Add it to the store
                     </button>
                   )
@@ -110,8 +109,8 @@ export function ShoppingView({ farm, ins, onRecord }: { farm: Farm; ins: Insight
                       <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-ink-3">₦</span>
                       <NumberInput className="field num py-2 pl-7 pr-3" grouped value={prices[it.id] ?? 0} onChange={(n) => setPrice(it.id, n)} />
                     </label>
-                    <span className="text-sm text-ink-3">per {it.priceUnit}</span>
-                    {line > 0 && <span className="num ml-auto text-sm font-medium">{naira(line)}</span>}
+                    <span className="text-label text-ink-3">per {it.priceUnit}</span>
+                    {line > 0 && <span className="num ml-auto text-label font-medium">{naira(line)}</span>}
                   </div>
                 )}
               </li>
@@ -120,15 +119,15 @@ export function ShoppingView({ farm, ins, onRecord }: { farm: Farm; ins: Insight
         </ul>
       </Section>
 
-      <button type="button" className="btn btn-ghost press w-full sm:w-auto" onClick={share}>
+      <button type="button" className="btn btn-secondary press w-full sm:w-auto" onClick={share}>
         <Share2 className="h-4 w-4" aria-hidden /> Send list to your input dealer
       </button>
       {onRecord && (
-        <button type="button" className="ml-1 text-sm font-medium text-leaf underline-offset-2 hover:underline sm:ml-3" onClick={onRecord}>
+        <button type="button" className="ml-1 text-label font-medium text-field underline-offset-2 hover:underline sm:ml-3" onClick={onRecord}>
           Bought it? Record what you paid
         </button>
       )}
-      <p className="text-xs leading-relaxed text-ink-3">
+      <p className="text-caption leading-relaxed text-ink-3">
         Rates are standard Nigerian extension recommendations for an average field. A soil test can cut fertilizer spending — the Field tab takes lab results. Buy sealed bags from registered dealers; fake and adulterated fertilizer is common.
       </p>
     </div>
@@ -148,7 +147,7 @@ function InStore({ it, late }: { it: ShoppingItem; late: boolean }) {
   const unit = storeUnit(it);
   const short = Math.max(0, needUnits(it) - have);
   return (
-    <p className="rounded-lg bg-leaf-soft/60 px-3 py-2 text-sm">
+    <p className="rounded-lg bg-field-tint px-3 py-2 text-label">
       In your store: <b>{stockQty(have)} {unitText(unit, have)}</b>
       {!late && (short > 0 ? <>, so buy <b>{stockQty(short)}</b> more.</> : <>, enough for this season.</>)}
     </p>
@@ -177,10 +176,10 @@ function BoughtForm({ it, farm, price, onDone }: { it: ShoppingItem; farm: Farm;
     onDone();
   };
   return (
-    <form onSubmit={save} className="space-y-3 rounded-lg bg-paper p-3 ring-1 ring-line" aria-label={`Bought ${it.name}`}>
+    <form onSubmit={save} className="space-y-3 rounded-lg bg-panel p-3 ring-1 ring-line" aria-label={`Bought ${it.name}`}>
       <div className="grid gap-3 sm:grid-cols-2">
-        <label className="block text-sm">
-          <span className="mb-1 block font-bold">How many {unitText(unit, 2)}</span>
+        <label className="block text-label">
+          <span className="mb-1 block font-medium">How many {unitText(unit, 2)}</span>
           <NumberInput
             className="field num"
             value={qty}
@@ -191,19 +190,19 @@ function BoughtForm({ it, farm, price, onDone }: { it: ShoppingItem; farm: Farm;
             aria-label={`How many ${unitText(unit, 2)}`}
           />
         </label>
-        <label className="block text-sm">
-          <span className="mb-1 block font-bold">Paid in total</span>
+        <label className="block text-label">
+          <span className="mb-1 block font-medium">Paid in total</span>
           <span className="relative block">
             <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-ink-3">₦</span>
             <NumberInput className="field num pl-7" grouped value={paid} onChange={setPaid} aria-label="Paid in total" />
           </span>
         </label>
       </div>
-      <p className="text-sm text-ink-3">Goes into the store, and what you paid goes into this field's record book.</p>
-      {error && <p role="alert" className="text-sm text-clay">{error}</p>}
+      <p className="text-label text-ink-3">Goes into the store, and what you paid goes into this field's record book.</p>
+      {error && <p role="alert" className="text-label text-danger">{error}</p>}
       <div className="flex gap-2">
-        <button type="submit" className="btn btn-primary px-4 py-2 text-sm">Save</button>
-        <button type="button" className="btn btn-ghost px-4 py-2 text-sm" onClick={onDone}>Cancel</button>
+        <button type="submit" className="btn btn-primary px-4 py-2 text-label">Save</button>
+        <button type="button" className="btn btn-secondary px-4 py-2 text-label" onClick={onDone}>Cancel</button>
       </div>
     </form>
   );

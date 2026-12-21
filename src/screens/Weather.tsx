@@ -7,7 +7,7 @@ import { ago, wmo } from '../lib/format';
 import { formatWindow } from '../lib/engine/plan';
 import { mainBlocker } from '../lib/engine/spray';
 import { ForecastRows, MonthlyRain, SprayStrip } from '../components/charts';
-import { FarmSky } from '../components/FarmSky';
+import { DayStrip } from '../components/DayStrip';
 import { ErrorNote, Section, Skeleton, SourceTag, Stat } from '../components/ui';
 
 export function Weather({ farm, ins }: { farm: Farm; ins: Insights }) {
@@ -42,23 +42,23 @@ export function Weather({ farm, ins }: { farm: Farm; ins: Insights }) {
 
   return (
     <div className="space-y-8">
-      {spray && <FarmSky weather={w} spray={spray} today={today} nowIso={nowIso} standalone />}
+      {spray && <DayStrip weather={w} spray={spray} today={today} nowIso={nowIso} standalone />}
 
       {spray && (
         <Section title="Spray windows" id="spray" aside="next 72 h">
           <div className="card space-y-4 p-4">
-            <p className="text-[15px]">
+            <p className="text-body">
               {spray.next ? (
                 <>
-                  Best next window: <b className="font-bold">{formatWindow(spray.next, today)}</b>
+                  Best next window: <b className="font-medium">{formatWindow(spray.next, today)}</b>
                   {spray.windows.length > 1 && <span className="text-ink-2">, {spray.windows.length - 1} more in the next 3 days</span>}
                 </>
               ) : (
-                <>No safe window in the next 3 days{blocker ? <> — mainly <b className="font-bold">{blocker}</b></> : null}.</>
+                <>No safe window in the next 3 days{blocker ? <> — mainly <b className="font-medium">{blocker}</b></> : null}.</>
               )}
             </p>
             <SprayStrip hours={spray.hours} />
-            <details className="text-sm text-ink-2">
+            <details className="text-label text-ink-2">
               <summary className="cursor-pointer font-medium text-ink">What counts as a safe hour?</summary>
               <ul className="mt-2 list-disc space-y-1 pl-5">
                 <li>Wind 3–15 km/h. Dead calm is not safe: temperature inversions carry fine spray droplets off-target.</li>
@@ -78,14 +78,14 @@ export function Weather({ farm, ins }: { farm: Farm; ins: Insights }) {
 
       <Section title="8-day forecast" id="forecast">
         <ForecastRows weather={w} today={today} label={wmo} />
-        <p className="text-xs text-ink-3">Bar strength shows the chance of rain. Temperature bars share one scale across the week. Daily water loss (ET₀) feeds the water balance on the Field tab.</p>
+        <p className="text-caption text-ink-3">Bar strength shows the chance of rain. Temperature bars share one scale across the week. Daily water loss (ET₀) feeds the water balance on the Field tab.</p>
       </Section>
 
       <Section title="Rainfall against normal" id="climate">
         {climate.data ? (
           <div className="card space-y-5 p-4">
             <div className="grid grid-cols-2 gap-6">
-              <Stat label={`30 days to ${shortDate(climate.data.windowEnd)}`} value={climate.data.last30Mm} unit="mm" tone="rain" />
+              <Stat label={`30 days to ${shortDate(climate.data.windowEnd)}`} value={climate.data.last30Mm} unit="mm" tone="water" />
               <Stat
                 label={`${climate.data.years.length}-year average`}
                 value={climate.data.last30NormalMm}
@@ -94,10 +94,10 @@ export function Weather({ farm, ins }: { farm: Farm; ins: Insights }) {
               />
             </div>
             <div>
-              <div className="eyebrow mb-2">Average rain by month, mm ({climate.data.years[0]}–{climate.data.years[climate.data.years.length - 1]})</div>
+              <div className="stat-label mb-2">Average rain by month, mm ({climate.data.years[0]}–{climate.data.years[climate.data.years.length - 1]})</div>
               <MonthlyRain normals={climate.data.monthlyNormalMm} month={month} />
             </div>
-            <p className="text-xs text-ink-3">Reanalysis data runs about 5 days behind, so the window ends {shortDate(climate.data.windowEnd)}.</p>
+            <p className="text-caption text-ink-3">Reanalysis data runs about 5 days behind, so the window ends {shortDate(climate.data.windowEnd)}.</p>
           </div>
         ) : climate.status === 'error' ? (
           <ErrorNote title="Historical rainfall unavailable" detail={climate.error} />
@@ -106,7 +106,7 @@ export function Weather({ farm, ins }: { farm: Farm; ins: Insights }) {
         )}
       </Section>
 
-      <div className="flex flex-wrap items-center gap-2 text-xs text-ink-3">
+      <div className="flex flex-wrap items-center gap-2 text-caption text-ink-3">
         <SourceTag>Open-Meteo forecast (best-match models)</SourceTag>
         <SourceTag>ERA5 reanalysis</SourceTag>
         <span>Updated {ago(weather.savedAt)}, grid point {w.lat.toFixed(2)}, {w.lng.toFixed(2)}</span>

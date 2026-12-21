@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { FlaskConical } from 'lucide-react';
+import { Flask as FlaskConical } from '../components/icons';
 import type { Farm, SoilSummary } from '../lib/types';
 import type { Insights } from '../lib/useInsights';
 import { textureClass } from '../lib/engine/soil';
@@ -27,7 +27,7 @@ export function Field({ farm, ins, onUpdateFarm }: { farm: Farm; ins: Insights; 
         ) : (
           <div className="card space-y-5 p-4">
             {farm.crop === 'rice' && farm.water === 'irrigated' && (
-              <p className="rounded-lg bg-rain-soft px-3 py-2 text-sm">For flooded paddy rice, keep 2–5 cm of standing water. This balance applies to upland or rainfed rice.</p>
+              <p className="rounded-lg bg-water-tint px-3 py-2 text-label">For flooded paddy rice, keep 2–5 cm of standing water. This balance applies to upland or rainfed rice.</p>
             )}
             <div className="flex items-center gap-4">
             <RootZoneTank available={water.availableNow} stressAt={1 - crop.p} rootCm={stage.rootDepthM * 100} />
@@ -36,22 +36,22 @@ export function Field({ farm, ins, onUpdateFarm }: { farm: Farm; ins: Insights; 
                 label="Available water"
                 value={Math.round(water.availableNow * 100)}
                 unit="%"
-                tone={water.stressedNow ? 'clay' : water.availableNow < 1 - crop.p + 0.1 ? 'sun' : 'rain'}
+                tone={water.stressedNow ? 'danger' : water.availableNow < 1 - crop.p + 0.1 ? 'warning' : 'water'}
                 note={water.stressedNow ? 'below stress line' : `stress below ${Math.round((1 - crop.p) * 100)}%`}
               />
               <Stat label="Short of full" value={Math.round(water.depletionNow)} unit="mm" note={`of ${Math.round(water.tawNow)} mm the roots can reach`} />
               <Stat label="Crop use, next 7 d" value={Math.round(water.etcNext7)} unit="mm" note={`Kc ${stage.kc.toFixed(2)} × ET₀`} />
-              <Stat label="Useful rain, next 7 d" value={Math.round(water.rainNext7)} unit="mm" tone="rain" note="weighted by chance" />
+              <Stat label="Useful rain, next 7 d" value={Math.round(water.rainNext7)} unit="mm" tone="water" note="weighted by chance" />
             </div>
             </div>
             <WaterChart water={water} />
-            <div className="flex flex-wrap gap-x-5 gap-y-1.5 text-xs text-ink-2">
-              <Key swatch="bg-rain-soft border border-rain" label="Water the roots can use" />
-              <span className="inline-flex items-center gap-1.5"><svg width="16" height="4" aria-hidden><line x1="0" y1="2" x2="16" y2="2" stroke="var(--color-clay)" strokeWidth="2" strokeDasharray="4 3" /></svg>Stress line — crop slows below this</span>
-              <Key swatch="bg-rain" label="Daily rain" />
-              {ins.waterLog.some((e) => e.kind === 'irrigation') && <Key swatch="bg-leaf" label="Irrigation (your log)" />}
+            <div className="flex flex-wrap gap-x-5 gap-y-1.5 text-caption text-ink-2">
+              <Key swatch="bg-water-tint border border-water" label="Water the roots can use" />
+              <span className="inline-flex items-center gap-1.5"><svg width="16" height="4" aria-hidden><line x1="0" y1="2" x2="16" y2="2" stroke="var(--color-danger)" strokeWidth="2" strokeDasharray="4 3" /></svg>Stress line — crop slows below this</span>
+              <Key swatch="bg-water" label="Daily rain" />
+              {ins.waterLog.some((e) => e.kind === 'irrigation') && <Key swatch="bg-field" label="Irrigation (your log)" />}
             </div>
-            <p className="text-sm text-ink-2">
+            <p className="text-label text-ink-2">
               {water.stressedNow
                 ? `The crop is already under water stress.`
                 : water.stressDate
@@ -59,7 +59,7 @@ export function Field({ farm, ins, onUpdateFarm }: { farm: Farm; ins: Insights; 
                   : `No water stress expected in the next 7 days.`}{' '}
               Roots now reach about {Math.round(stage.rootDepthM * 100)} cm; this soil holds {limits.awcMmPerM} mm of usable water per metre.
             </p>
-            <details className="text-sm text-ink-2">
+            <details className="text-label text-ink-2">
               <summary className="cursor-pointer font-medium text-ink">How this is worked out</summary>
               <p className="mt-2">
                 A daily soil-water balance (FAO Irrigation Paper 56). Each day the crop uses ET₀ × Kc from the weather model, and rain over 2 mm refills the root zone.
@@ -83,7 +83,7 @@ export function Field({ farm, ins, onUpdateFarm }: { farm: Farm; ins: Insights; 
             )}
             <div className="card grid grid-cols-2 gap-x-6 gap-y-5 p-4 sm:grid-cols-3">
               <Stat label="pH (water)" value={soilSummary.ph ?? '–'} decimals={1} note={`${crop.name} likes ${crop.phRange[0]}–${crop.phRange[1]}`} />
-              <Stat label="Texture" value={<span className="font-sans text-lg">{textureClass(soilSummary.sandPct, soilSummary.clayPct)}</span>} note={soilSummary.sandPct != null ? `${soilSummary.sandPct}% sand, ${soilSummary.clayPct}% clay` : undefined} />
+              <Stat label="Texture" value={<span className="font-sans text-lead">{textureClass(soilSummary.sandPct, soilSummary.clayPct)}</span>} note={soilSummary.sandPct != null ? `${soilSummary.sandPct}% sand, ${soilSummary.clayPct}% clay` : undefined} />
               <Stat label="Organic carbon" value={soilSummary.socGKg != null ? soilSummary.socGKg / 10 : '–'} decimals={2} unit="%" />
               <Stat label="Total nitrogen" value={soilSummary.nitrogenGKg ?? '–'} decimals={2} unit="g/kg" />
               <Stat label="CEC" value={soilSummary.cecCmolKg ?? '–'} decimals={1} unit="cmol/kg" note="nutrient-holding capacity" />
@@ -94,12 +94,12 @@ export function Field({ farm, ins, onUpdateFarm }: { farm: Farm; ins: Insights; 
               <ul className="space-y-2">
                 {findings.map((f) => (
                   <li key={f.id} className="card flex gap-3 p-4">
-                    <span className={`mt-1.5 h-2.5 w-2.5 shrink-0 rounded-full ${{ good: 'bg-leaf', warn: 'bg-sun', bad: 'bg-clay', info: 'bg-rain' }[f.tone]}`} aria-hidden />
+                    <span className={`mt-1.5 h-2.5 w-2.5 shrink-0 rounded-full ${{ good: 'bg-field', warn: 'bg-warning', bad: 'bg-danger', info: 'bg-water' }[f.tone]}`} aria-hidden />
                     <div>
-                      <p className="font-bold">{f.title}</p>
-                      <p className="mt-0.5 text-[15px] leading-relaxed text-ink-2">{f.detail}</p>
+                      <p className="font-medium">{f.title}</p>
+                      <p className="mt-0.5 text-body leading-relaxed text-ink-2">{f.detail}</p>
                       {f.id === 'ph-low' && (
-                        <button type="button" className="mt-2 text-sm font-medium text-leaf underline-offset-2 hover:underline" onClick={() => nav.go('money', { money: 'shop' })}>
+                        <button type="button" className="mt-2 text-label font-medium text-field underline-offset-2 hover:underline" onClick={() => nav.go('money', { money: 'shop' })}>
                           See the lime on your buy list
                         </button>
                       )}
@@ -109,7 +109,7 @@ export function Field({ farm, ins, onUpdateFarm }: { farm: Farm; ins: Insights; 
               </ul>
             )}
 
-            <p className="text-xs leading-relaxed text-ink-3">
+            <p className="text-caption leading-relaxed text-ink-3">
               SoilGrids values are machine-learning estimates on a 250 m grid, built from soil profiles and satellite covariates. They describe the area, not your exact field — useful for a first look, not a replacement for a soil test. <SourceTag>ISRIC SoilGrids 2.0</SourceTag>
             </p>
 
@@ -148,7 +148,7 @@ function LabForm({ farm, onSave }: { farm: Farm; onSave: (lab: Partial<SoilSumma
 
   if (!open) {
     return (
-      <button type="button" className="btn btn-ghost" onClick={() => setOpen(true)}>
+      <button type="button" className="btn btn-secondary" onClick={() => setOpen(true)}>
         <FlaskConical className="h-4 w-4" aria-hidden /> {farm.labSoil ? 'Edit lab results' : 'Have a soil test? Enter lab results'}
       </button>
     );
@@ -175,21 +175,21 @@ function LabForm({ farm, onSave }: { farm: Farm; onSave: (lab: Partial<SoilSumma
 
   return (
     <form onSubmit={submit} className="card space-y-4 p-4">
-      <p className="text-sm text-ink-2">Lab values replace the SoilGrids estimate. Leave a box empty to keep the estimate. Organic carbon in g/kg = % × 10.</p>
+      <p className="text-label text-ink-2">Lab values replace the SoilGrids estimate. Leave a box empty to keep the estimate. Organic carbon in g/kg = % × 10.</p>
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
         {LAB_FIELDS.map((f) => (
-          <label key={f.k} className="text-sm">
+          <label key={f.k} className="text-label">
             <span className="mb-1 block text-ink-2">{f.label} {f.unit && <span className="text-ink-3">({f.unit})</span>}</span>
             <input className="field num" inputMode="decimal" type="number" step={f.step} value={vals[f.k]} onChange={(e) => setVals({ ...vals, [f.k]: e.target.value })} />
           </label>
         ))}
       </div>
-      {error && <p role="alert" className="text-sm text-clay">{error}</p>}
+      {error && <p role="alert" className="text-label text-danger">{error}</p>}
       <div className="flex flex-wrap gap-2">
         <button type="submit" className="btn btn-primary">Save</button>
-        <button type="button" className="btn btn-ghost" onClick={() => setOpen(false)}>Cancel</button>
+        <button type="button" className="btn btn-secondary" onClick={() => setOpen(false)}>Cancel</button>
         {farm.labSoil && (
-          <button type="button" className="btn ml-auto text-clay" onClick={() => { onSave(undefined); setOpen(false); }}>Clear lab results</button>
+          <button type="button" className="btn ml-auto text-danger" onClick={() => { onSave(undefined); setOpen(false); }}>Clear lab results</button>
         )}
       </div>
     </form>

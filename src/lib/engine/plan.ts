@@ -326,14 +326,19 @@ export function buildPlan(input: PlanInput): PlanAction[] {
   return sortPlan(actions);
 }
 
-/** "For your 2 ha: 260 kg of urea — 5¼ bags (50 kg)." Bags rounded up to the nearest quarter. */
-export function doseForFarm(dose: { product: string; kgPerHa: number }, sizeHa: number) {
-  const kg = dose.kgPerHa * sizeHa;
+/** 50 kg bags for `kg`, rounded up to the nearest quarter bag: 130 kg is "2¾". */
+export function bagsFor(kg: number): { bags: number; text: string } {
   const bags = Math.ceil((kg / 50) * 4) / 4;
   const whole = Math.floor(bags);
   const frac = ['', '¼', '½', '¾'][Math.round((bags - whole) * 4)];
-  const bagText = `${whole > 0 ? whole : ''}${frac || (whole === 0 ? '0' : '')}`;
-  return `For your ${sizeHa} ha: ${Math.round(kg).toLocaleString('en-NG')} kg of ${dose.product} — ${bagText} bag${bags > 1 ? 's' : ''} (50 kg).`;
+  return { bags, text: `${whole > 0 ? whole : ''}${frac || (whole === 0 ? '0' : '')}` };
+}
+
+/** "For your 2 ha: 260 kg of urea — 5¼ bags (50 kg)." Bags rounded up to the nearest quarter. */
+export function doseForFarm(dose: { product: string; kgPerHa: number }, sizeHa: number) {
+  const kg = dose.kgPerHa * sizeHa;
+  const { bags, text } = bagsFor(kg);
+  return `For your ${sizeHa} ha: ${Math.round(kg).toLocaleString('en-NG')} kg of ${dose.product} — ${text} bag${bags > 1 ? 's' : ''} (50 kg).`;
 }
 
 export interface UpcomingTask {

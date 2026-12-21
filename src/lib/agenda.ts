@@ -10,6 +10,8 @@ import { key } from './engine/plan';
 import { eggStats, healthSchedule, heatDays, lossRate, SPECIES, withdrawals, type AnimalEvent, type AnimalGroup, type SpeciesId } from './livestock';
 import { balance, findByKey, isLow, qtyText, unitText, type StockItem, type StockMove } from './stock';
 import type { OwnTask } from './tasks';
+import { balanceOf, debtsNeedingAttention, type Debt } from './moni';
+import { naira } from './format';
 
 export interface FieldView {
   farm: Farm;
@@ -101,6 +103,7 @@ export type AlertTarget =
   | { to: 'field'; fieldId: string; tab: 'today' | 'field' | 'weather' }
   | { to: 'group'; groupId: string }
   | { to: 'store'; itemId?: string }
+  | { to: 'owed' }
   | { to: 'backup' };
 
 export interface Alert {
@@ -122,6 +125,8 @@ export function buildAlerts(opts: {
   groups: GroupView[];
   stock: StockItem[];
   moves: StockMove[];
+  /** Money owed both ways; due or late ones become alerts. */
+  debts?: Debt[];
   done: Set<string>;
   today: string;
   lastBackup: string | null;
@@ -238,6 +243,20 @@ export function buildAlerts(opts: {
     if (isLow(item, have)) {
       out.push({ id: `low:${item.id}:${have}`, severity: 'warn', title: `Running low: ${item.name}`, detail: `${qtyText(have)} ${unitText(item.unit, have)} left.`, target: { to: 'store', itemId: item.id } });
     }
+  }
+
+  for (const { debt: d, state } of debtsNeedingAttention(opts.debts ?? [], today)) {
+    const left = naira(balanceOf(d));
+    const late = state.kind === 'late' ? state.days : 0;
+    const when = late ? `${late} day${late === 1 ? '' : 's'} late` : `due ${relativeDay(d.due!, today)}`;
+    out.push({
+      // A new id after each payment, so a dismissed alert comes back when the amount changes.
+      id: `debt:${d.id}:${d.payments.length}:${late ? 'late' : 'due'}`,
+      severity: late && d.dir === 'i-owe' ? 'urgent' : 'warn',
+      title: d.dir === 'owed-to-me' ? `${d.who} owes you ${left}, ${when}` : `Pay ${d.who} ${left}, ${when}`,
+      detail: d.what,
+      target: { to: 'owed' },
+    });
   }
 
   if (opts.since && daysBetween(opts.since, today) >= 7) {
