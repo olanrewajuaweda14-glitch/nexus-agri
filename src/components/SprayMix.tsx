@@ -32,7 +32,7 @@ export function SprayMix({ farm }: { farm: Farm }) {
   return (
     <div className="card space-y-4 p-4">
       <div className="flex items-start gap-3">
-        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-field-tint text-field"><FlaskConical className="h-5 w-5" aria-hidden /></span>
+        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-indigo-tint text-indigo"><FlaskConical className="h-5 w-5" aria-hidden /></span>
         <div>
           <h3 className="">Knapsack mix calculator</h3>
           <p className="text-label text-ink-2">Too little chemical wastes the spray; too much burns the crop and your money. Use the rate printed on the label.</p>
@@ -63,7 +63,7 @@ export function SprayMix({ farm }: { farm: Farm }) {
         <label className="text-label">
           <span className="mb-1 block text-ink-2">Water per hectare <span className="text-ink-3">(litres)</span></span>
           <NumberInput className="field num" value={v.waterLPerHa} onChange={(n) => set({ waterLPerHa: n })} />
-          <button type="button" className="mt-1 text-caption font-medium text-field underline-offset-2 hover:underline" onClick={() => setCalibrating((c) => !c)}>
+          <button type="button" className="mt-1 text-caption font-medium text-indigo underline-offset-2 hover:underline" onClick={() => setCalibrating((c) => !c)}>
             {calibrating ? 'Close' : "Don't know? Test your sprayer"}
           </button>
         </label>
@@ -87,10 +87,10 @@ export function SprayMix({ farm }: { farm: Farm }) {
       )}
 
       {r ? (
-        <div className="grid gap-3 rounded-xl bg-field-tint p-4 sm:grid-cols-3" aria-live="polite">
+        <div className="grid gap-3 rounded-xl bg-indigo-tint p-4 sm:grid-cols-3" aria-live="polite">
           <div>
             <div className="stat-label">In each knapsack</div>
-            <div className="num mt-1 text-figure font-medium text-field">{fmt(r.perTank, r.smallUnit)}</div>
+            <div className="num mt-1 text-figure font-medium text-indigo">{fmt(r.perTank, r.smallUnit)}</div>
             <div className="text-caption text-ink-2">then top up to {v.tankL} L with clean water</div>
           </div>
           <div>

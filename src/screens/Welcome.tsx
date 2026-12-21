@@ -1,6 +1,7 @@
 import { useId, useMemo, useState, type ReactNode } from 'react';
 import { ArrowRight, CaretDown, Minus, PawPrint, Plant, Plus } from '../components/icons';
 import { Logo } from '../components/Logo';
+import { Band } from '../components/Band';
 import { CropGlyph } from '../components/CropGlyph';
 import { CROPS } from '../lib/crops';
 import type { CropId } from '../lib/types';
@@ -52,8 +53,8 @@ const VACCINES = ['nd1', 'ibd1', 'kom1', 'kom2'].map((id) => {
 export function Welcome({ onStart, onAnimals, onSample, onBackup }: Start & { onSample: () => void; onBackup: () => void }) {
   const facts = useMemo(sampleFacts, []);
   return (
-    <div className="min-h-dvh bg-paper">
-      <header className="bg-panel">
+    <div className="min-h-dvh bg-panel">
+      <header>
         <div className="mx-auto flex max-w-5xl items-center justify-between gap-4 px-4 py-3 sm:px-6">
           <Logo />
           <button type="button" className="btn btn-quiet btn-sm" onClick={onBackup}>
@@ -63,18 +64,19 @@ export function Welcome({ onStart, onAnimals, onSample, onBackup }: Start & { on
       </header>
 
       <main>
-        <section aria-labelledby="hero-h" className="bg-panel px-4 pb-40 pt-12 text-center sm:px-6 sm:pb-44 sm:pt-20">
-          <h1 id="hero-h" className="text-display sm:text-display-lg">
+        <Band as="section" aria-labelledby="hero-h" className="mx-3 px-4 pb-40 pt-12 text-center sm:mx-4 sm:px-6 sm:pb-44 sm:pt-20">
+          <h1 id="hero-h" className="text-display text-paper sm:text-display-lg">
             <span className="block">What your farm</span>
             <span className="block">needs this week</span>
           </h1>
-          <p className="mx-auto mt-5 max-w-xl text-lead text-ink-2">
+          <p className="mx-auto mt-5 max-w-xl text-lead text-on-indigo-2">
             Say what you planted and what you keep. Nexus Agri reads the forecast and your records and gives you a short list of jobs, with the day and the amount.
           </p>
-          <StartButtons onStart={onStart} onAnimals={onAnimals} secondary={<button type="button" className="btn btn-secondary press" onClick={onSample}>Try a sample farm</button>} />
-        </section>
+          <StartButtons onBand onStart={onStart} onAnimals={onAnimals} secondary={<button type="button" className="btn btn-on-band press" onClick={onSample}>Try a sample farm</button>} />
+        </Band>
 
-        <div className="-mt-32 px-4 sm:-mt-36 sm:px-6">
+        {/* Positioned so it paints over the band it overlaps. */}
+        <div className="relative -mt-32 px-4 sm:-mt-36 sm:px-6">
           <TryIt />
         </div>
 
@@ -118,15 +120,15 @@ export function Welcome({ onStart, onAnimals, onSample, onBackup }: Start & { on
                 </figure>
               </Card>
 
-              <Card className="lg:col-span-2 lg:row-span-2" title="Write it down in a few taps." body="Eggs, losses, money in and out, rain. What you write shows in blue, like your own biro.">
+              <Card className="lg:col-span-2 lg:row-span-2" title="Write it down in a few taps." body="Eggs, losses, money in and out, rain. Each entry goes in the farm’s book under its date.">
                 <p className="mt-4 text-caption text-ink-3">From the sample farm.</p>
                 <div className="-mx-5 -mb-5 mt-auto pt-4 sm:-mx-6 sm:-mb-6">
                   <ul className="ruled overflow-hidden rounded-none border-x-0 border-b-0" aria-label="Sample record book">
                     {facts.book.map((b) => (
                       <li key={b.text} className="ruled-row pr-3">
                         <span className="ruled-date">{shortDate(b.date)}</span>
-                        <span className="ink-biro min-w-0 flex-1 truncate">{b.text}</span>
-                        {b.amount != null && <span className="num ink-biro shrink-0">+{naira(b.amount, true)}</span>}
+                        <span className="min-w-0 flex-1 truncate">{b.text}</span>
+                        {b.amount != null && <span className="num text-leaf shrink-0">+{naira(b.amount, true)}</span>}
                       </li>
                     ))}
                   </ul>
@@ -182,7 +184,7 @@ export function Welcome({ onStart, onAnimals, onSample, onBackup }: Start & { on
         </section>
 
         <section aria-labelledby="pricing-h" className="px-4 pb-20 sm:px-6 sm:pb-28">
-          <div className="mx-auto max-w-2xl border-y border-line py-12 text-center">
+          <div className="mx-auto max-w-2xl border-y border-line-2 py-12 text-center">
             <h2 id="pricing-h" className="text-title-sm sm:text-title">Free to use</h2>
             <p className="mt-4 text-lead text-ink-2">No account and no sign-up. Your records stay on your phone. Save a backup to WhatsApp or Google Drive when you like.</p>
           </div>
@@ -205,13 +207,13 @@ export function Welcome({ onStart, onAnimals, onSample, onBackup }: Start & { on
           </div>
         </section>
 
-        <section aria-labelledby="cta-h" className="bg-panel px-4 py-20 text-center sm:px-6 sm:py-24">
-          <h2 id="cta-h" className="text-title sm:text-display">
+        <Band as="section" aria-labelledby="cta-h" className="mx-3 px-4 py-20 text-center sm:mx-4 sm:px-6 sm:py-24">
+          <h2 id="cta-h" className="text-title text-paper sm:text-display">
             <span className="block">Start with one field</span>
             <span className="block">or one flock</span>
           </h2>
-          <StartButtons onStart={onStart} onAnimals={onAnimals} />
-        </section>
+          <StartButtons onBand onStart={onStart} onAnimals={onAnimals} />
+        </Band>
       </main>
 
       <footer className="px-4 py-12 sm:px-6">
@@ -249,13 +251,13 @@ export function Welcome({ onStart, onAnimals, onSample, onBackup }: Start & { on
 }
 
 /** "Set up my farm" asks one thing first: a field or animals. */
-function StartButtons({ onStart, onAnimals, secondary }: Start & { secondary?: ReactNode }) {
+function StartButtons({ onStart, onAnimals, secondary, onBand = false }: Start & { secondary?: ReactNode; onBand?: boolean }) {
   const [open, setOpen] = useState(false);
   const id = useId();
   return (
     <>
       <div className="mt-8 flex flex-wrap justify-center gap-3">
-        <button type="button" className="btn btn-primary press" aria-expanded={open} aria-controls={id} onClick={() => setOpen((o) => !o)}>
+        <button type="button" className={`btn press ${onBand ? 'btn-gold' : 'btn-primary'}`} aria-expanded={open} aria-controls={id} onClick={() => setOpen((o) => !o)}>
           Set up my farm <ArrowRight className="nudge h-5 w-5" aria-hidden />
         </button>
         {secondary}
@@ -263,14 +265,14 @@ function StartButtons({ onStart, onAnimals, secondary }: Start & { secondary?: R
       <div className="expand" data-open={open} id={id} inert={!open}>
         <div>
           <div role="group" aria-label="Start with" className="flex flex-wrap justify-center gap-2 pt-4">
-            <button type="button" className="btn btn-secondary press" onClick={onStart}>
-              <Plant className="h-5 w-5 text-field" aria-hidden /> Add a field
+            <button type="button" className={`btn press ${onBand ? 'btn-on-band' : 'btn-secondary'}`} onClick={onStart}>
+              <Plant className={`h-5 w-5 ${onBand ? '' : 'text-indigo'}`} aria-hidden /> Add a field
             </button>
-            <button type="button" className="btn btn-secondary press" onClick={onAnimals}>
-              <PawPrint className="h-5 w-5 text-field" aria-hidden /> Add animals
+            <button type="button" className={`btn press ${onBand ? 'btn-on-band' : 'btn-secondary'}`} onClick={onAnimals}>
+              <PawPrint className={`h-5 w-5 ${onBand ? '' : 'text-indigo'}`} aria-hidden /> Add animals
             </button>
           </div>
-          <p className="mt-2 text-caption text-ink-3">You can add the other later.</p>
+          <p className={`mt-2 text-caption ${onBand ? 'text-on-indigo-2' : 'text-ink-3'}`}>You can add the other later.</p>
         </div>
       </div>
     </>
@@ -286,7 +288,7 @@ function TryIt() {
   const w = Math.min(weeks, max);
   const p = weekPreview(def, w);
   return (
-    <section aria-labelledby="try-h" className="mx-auto max-w-4xl rounded-sheet bg-paper p-4 sm:p-6">
+    <section aria-labelledby="try-h" className="mx-auto max-w-4xl rounded-sheet bg-paper p-4 shadow-float ring-1 ring-line sm:p-6">
       <div className="grid gap-6 md:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] md:gap-8">
         <div className="space-y-5">
           <h2 id="try-h" className="text-heading">Try it with your crop</h2>
@@ -332,7 +334,7 @@ function TryIt() {
               </li>
             )}
           </ul>
-          <p className="mt-2 text-caption text-ink-3">Days after planting in the margin; bags of 50 kg. Worked out from the crop’s stage only. Add your field to time each job by its forecast.</p>
+          <p className="mt-2 text-caption text-ink-3">Days after planting on the left; bags of 50 kg. Worked out from the crop’s stage only. Add your field to time each job by its forecast.</p>
         </div>
       </div>
     </section>
@@ -358,10 +360,10 @@ function SavingsPicture({ facts }: { facts: ReturnType<typeof sampleFacts> }) {
       <div>
         <p className="text-label">{goal.name}</p>
         <p className="num mt-1 text-label text-ink-2">
-          <span className="ink-biro text-lead font-medium">{naira(s.saved)}</span> of {naira(goal.target)}
+          <span className="text-lead font-medium">{naira(s.saved)}</span> of {naira(goal.target)}
         </p>
         <div className="mt-2 h-2 overflow-hidden rounded-full bg-line-2" role="img" aria-label={`${Math.round(share * 100)}% saved`}>
-          <div className="h-full rounded-full bg-field" style={{ width: `${share * 100}%` }} />
+          <div className="h-full rounded-full bg-leaf" style={{ width: `${share * 100}%` }} />
         </div>
         {'perWeek' in s && <p className="num mt-2 text-label text-ink-2">Put aside {naira(s.perWeek)} a week for {s.weeks} weeks.</p>}
       </div>
@@ -392,7 +394,7 @@ function WeekPicture({ facts }: { facts: ReturnType<typeof sampleFacts> }) {
           <p key={k} className="ruled-row pr-5 sm:pr-6">
             <span className="ruled-date" />
             <span className="min-w-0 flex-1 text-label text-ink-2">{k}</span>
-            <span className="num ink-biro shrink-0 font-medium">{v}</span>
+            <span className="num shrink-0 font-medium">{v}</span>
           </p>
         ))}
       </div>

@@ -173,7 +173,7 @@ export function FarmForm({ initial, mode = initial ? 'edit' : 'new', onSave, onC
 
         {pt && !measuring && (
           <div className="mt-3 flex flex-wrap items-center gap-3 rounded-xl border border-line bg-paper px-3 py-2.5">
-            <Ruler className="h-4 w-4 shrink-0 text-field" aria-hidden />
+            <Ruler className="h-4 w-4 shrink-0 text-indigo" aria-hidden />
             <span className="min-w-0 flex-1 text-label">
               {boundary.length >= 3 ? (
                 <>Measured: <b className="num">{(areaM2 / AREA_UNITS.ha).toFixed(2)} ha</b> <span className="text-ink-3">({(areaM2 / AREA_UNITS.acre).toFixed(2)} acres)</span></>
@@ -229,7 +229,7 @@ export function FarmForm({ initial, mode = initial ? 'edit' : 'new', onSave, onC
               role="radio"
               aria-checked={crop === c.id}
               onClick={() => setCrop(c.id)}
-              className={`rounded-xl border px-3 py-3 text-left transition-colors ${crop === c.id ? 'border-field bg-field-tint' : 'border-line bg-paper hover:border-ink-3'}`}
+              className={`rounded-xl border px-3 py-3 text-left transition-colors ${crop === c.id ? 'border-indigo bg-indigo-tint' : 'border-line bg-paper hover:border-ink-3'}`}
             >
               <div className="font-medium">{c.name}</div>
               <div className="text-caption text-ink-3">{c.maturityDays} days</div>

@@ -41,7 +41,7 @@ export function RecordsView({ farm, budget }: { farm: Farm; budget: Budget }) {
         <Stat label="Spent so far" value={s.spent} format={(n) => naira(n, true)} note={`plan: ${naira(s.planned, true)}`} tone={s.spent > s.planned && s.planned > 0 ? 'danger' : undefined} />
         <Stat label="Harvested" value={s.harvestedKg / 1000} decimals={2} unit="t" note={s.yieldTHa != null ? `${s.yieldTHa.toFixed(2)} t/ha (plan ${budget.yieldTHa})` : `plan ${s.expectedTonnes.toFixed(1)} t`} />
         <Stat label="Sales" value={s.sales} format={(n) => naira(n, true)} note={s.avgPricePerTon != null ? `avg ${naira(s.avgPricePerTon, true)}/t` : 'nothing sold yet'} />
-        <Stat label="Cash so far" value={s.cashSoFar} format={(n) => naira(n, true)} tone={s.cashSoFar >= 0 ? 'field' : 'danger'} note={s.unsoldKg > 0 ? `${(s.unsoldKg / 1000).toFixed(2)} t still unsold` : 'sales minus spending'} />
+        <Stat label="Cash so far" value={s.cashSoFar} format={(n) => naira(n, true)} tone={s.cashSoFar >= 0 ? 'leaf' : 'danger'} note={s.unsoldKg > 0 ? `${(s.unsoldKg / 1000).toFixed(2)} t still unsold` : 'sales minus spending'} />
       </div>
 
       <AddRecord farm={farm} budget={budget} onAdd={(r) => commit([...records, r])} />
@@ -60,7 +60,7 @@ export function RecordsView({ farm, budget }: { farm: Farm; budget: Budget }) {
                   </div>
                   <div className="relative mt-1 h-2 rounded-full bg-line-2">
                     {c.planned > 0 && <div className="absolute inset-y-0 left-0 rounded-full border border-ink-3" style={{ width: `${(c.planned / max) * 100}%` }} />}
-                    <div className={` absolute inset-y-0 left-0 rounded-full ${over ? 'bg-danger' : 'bg-field'}`} style={{ width: `${(c.spent / max) * 100}%`, ['--i' as string]: i }} />
+                    <div className={` absolute inset-y-0 left-0 rounded-full ${over ? 'bg-danger' : 'bg-indigo'}`} style={{ width: `${(c.spent / max) * 100}%`, ['--i' as string]: i }} />
                   </div>
                 </li>
               );
@@ -76,7 +76,7 @@ export function RecordsView({ farm, budget }: { farm: Farm; budget: Budget }) {
           <ul className="card divide-y divide-line-2">
             {sorted.map((r) => (
               <li key={r.id} className="flex items-center gap-3 px-4 py-3">
-                <span className={`h-2 w-2 shrink-0 rounded-full ${r.kind === 'expense' ? 'bg-danger' : r.kind === 'sale' ? 'bg-field' : 'bg-warning'}`} aria-hidden />
+                <span className={`h-2 w-2 shrink-0 rounded-full ${r.kind === 'expense' ? 'bg-danger' : r.kind === 'sale' ? 'bg-leaf' : 'bg-warning'}`} aria-hidden />
                 <div className="min-w-0 flex-1">
                   <p className="truncate font-medium">{r.label}</p>
                   <p className="text-caption text-ink-3">
@@ -85,7 +85,7 @@ export function RecordsView({ farm, budget }: { farm: Farm; budget: Budget }) {
                     {r.kg ? `, ${r.kg.toLocaleString('en-NG')} kg` : ''}
                   </p>
                 </div>
-                {r.amount != null && <span className={`num shrink-0 text-label font-medium ${r.kind === 'expense' ? 'text-danger' : 'text-field'}`}>{r.kind === 'expense' ? '−' : '+'}{naira(r.amount)}</span>}
+                {r.amount != null && <span className={`num shrink-0 text-label font-medium ${r.kind === 'expense' ? 'text-danger' : 'text-leaf'}`}>{r.kind === 'expense' ? '−' : '+'}{naira(r.amount)}</span>}
                 <button
                   type="button"
                   className="shrink-0 rounded-full p-2 text-ink-3 hover:bg-panel hover:text-danger"
@@ -114,7 +114,7 @@ export function RecordsView({ farm, budget }: { farm: Farm; budget: Budget }) {
         Records are saved on this phone for this season. Back them up now and then (Back up or move phones, in the farm menu at the top) so a lost phone doesn't lose your season.
       </p>
       {records.length > 0 && (
-        <button type="button" className="text-label font-medium text-field underline-offset-2 hover:underline" onClick={nav.startSeason}>
+        <button type="button" className="text-label font-medium text-indigo underline-offset-2 hover:underline" onClick={nav.startSeason}>
           Finished this season? Start the next one
         </button>
       )}
@@ -132,7 +132,7 @@ export function RecordsView({ farm, budget }: { farm: Farm; budget: Budget }) {
                 <li key={h.seasonId} className="card space-y-3 p-4">
                   <div className="flex flex-wrap items-baseline justify-between gap-2">
                     <p className="font-medium">{name}<span className="font-normal text-ink-3">, planted {shortDate(h.plantingDate)} {h.plantingDate.slice(0, 4)}, {h.sizeHa} ha</span></p>
-                    <p className={`num text-label font-medium ${cash > 0 ? 'text-field' : cash < 0 ? 'text-danger' : 'text-ink-3'}`}>{cash > 0 ? '+' : cash < 0 ? '−' : ''}{naira(Math.abs(cash), true)} cash</p>
+                    <p className={`num text-label font-medium ${cash > 0 ? 'text-leaf' : cash < 0 ? 'text-danger' : 'text-ink-3'}`}>{cash > 0 ? '+' : cash < 0 ? '−' : ''}{naira(Math.abs(cash), true)} cash</p>
                   </div>
                   <dl className="grid grid-cols-3 gap-3 text-label">
                     <div><dt className="text-ink-3">Yield</dt><dd className="num">{h.harvestedKg > 0 ? `${(h.harvestedKg / 1000 / Math.max(h.sizeHa, 0.01)).toFixed(2)} t/ha` : '—'}</dd></div>

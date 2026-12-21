@@ -81,7 +81,7 @@ function BudgetView({ farm, b, update, reset, market }: { farm: Farm; b: Stored;
       <header className="space-y-2">
         <h1 className="text-title ">
           {profitable ? 'Expected profit ' : 'Expected loss '}
-          <span className={`num ${profitable ? 'text-field' : 'text-danger'}`}>{naira(Math.abs(e.profit), true)}</span>
+          <span className={`num ${profitable ? 'text-leaf' : 'text-danger'}`}>{naira(Math.abs(e.profit), true)}</span>
         </h1>
         {!b.edited && (
           <p className="rounded-lg bg-warning-tint px-3 py-2 text-label">
@@ -93,7 +93,7 @@ function BudgetView({ farm, b, update, reset, market }: { farm: Farm; b: Stored;
       <div className="card grid grid-cols-2 gap-x-6 gap-y-6 p-4 sm:grid-cols-3">
         <Stat label="Total cost" value={e.totalCost} format={(n: number) => naira(n, true)} note={`${naira(e.costPerHa, true)} per ha`} />
         <Stat label="Revenue" value={e.revenue} format={(n: number) => naira(n, true)} note={`${(b.yieldTHa * farm.sizeHa).toFixed(1)} t × ${naira(b.pricePerTon, true)}`} />
-        <Stat label="Margin" value={e.marginPct != null ? Math.round(e.marginPct) : '–'} unit="%" tone={profitable ? 'field' : 'danger'} note="profit ÷ revenue" />
+        <Stat label="Margin" value={e.marginPct != null ? Math.round(e.marginPct) : '–'} unit="%" tone={profitable ? 'leaf' : 'danger'} note="profit ÷ revenue" />
         <Stat label="Break-even yield" value={e.breakEvenYield ?? '–'} decimals={2} unit="t/ha" note={e.breakEvenYield != null ? `${Math.round((e.breakEvenYield / Math.max(b.yieldTHa, 0.01)) * 100)}% of your expected yield` : undefined} />
         <Stat label="Break-even price" value={e.breakEvenPrice ?? '–'} format={(n: number) => naira(n, true)} unit="/t" note={e.breakEvenPrice != null ? `₦${Math.round(e.breakEvenPrice / 1000)} per kg` : undefined} />
         <Stat label="Return per ₦1" value={e.returnPerNaira ?? '–'} decimals={2} note="revenue ÷ cost" />

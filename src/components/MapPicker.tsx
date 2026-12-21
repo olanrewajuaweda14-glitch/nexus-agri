@@ -13,7 +13,7 @@ const pin = L.divIcon({
 
 const vertex = L.divIcon({
   className: '',
-  html: `<div style="width:14px;height:14px;border-radius:50%;background:${COLOR.paper};border:3px solid ${COLOR.field};box-shadow:var(--shadow-float)"></div>`,
+  html: `<div style="width:14px;height:14px;border-radius:50%;background:${COLOR.paper};border:3px solid ${COLOR.indigo};box-shadow:var(--shadow-float)"></div>`,
   iconSize: [14, 14],
   iconAnchor: [7, 7],
 });

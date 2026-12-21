@@ -46,7 +46,7 @@ Version: farm hub, rebrand. Users: smallholder farmers in Nigeria with crops and
 ## Non-functional requirements
 
 - **Readable in sunlight:** light ground, body text contrast at least 4.5:1, large text 3:1, tap targets at least 44 px.
-- **Low-cost phones:** one JavaScript bundle under 200 KB gzipped, no web fonts beyond one family in two weights, works with the network off after the first visit.
+- **Low-cost phones:** one JavaScript bundle under 200 KB gzipped, one font family in two small files from the app's own server (105 KB together), works with the network off after the first visit.
 - **Languages:** every glyph of Hausa (ɓ ɗ ƙ ƴ), Yorùbá (ẹ ọ ṣ with tone marks), Igbo (ị ọ ụ ṅ) and the naira sign renders in the app's own typeface.
 - **Privacy:** no accounts, no analytics, records never leave the phone unless the farmer shares them.
 - **Accessibility:** keyboard reachable, visible focus, names on every control, reduced motion respected.
@@ -54,15 +54,17 @@ Version: farm hub, rebrand. Users: smallholder farmers in Nigeria with crops and
 
 ## Colour suggestions
 
-Tested for contrast on the page and panel grounds; see design.md for the full table.
+Tested for contrast on the paper and panel grounds; see design.md for the full table.
 
 | Role | Hex |
 |---|---|
-| Page | `#FFFFFF` |
-| Panel (sidebar, sheets, toolbars) | `#F3F5F2` |
-| Ink | `#15191C` |
-| Field green (actions, the app's advice) | `#1C6B43` |
-| Biro blue (what the farmer wrote) | `#2445A6` |
+| Paper (cards, sheets) | `#FFFFFF` |
+| Panel (the page ground) | `#F2F3F6` |
+| Ink | `#12152B` |
+| Indigo (actions, the app's advice) | `#2B3990` |
+| Indigo deep (the band, the sidebar) | `#161E4D` |
+| Gold (now: today's date, Record, the next spray window) | `#F0B429` |
+| Leaf (done, money in) | `#1E7A46` |
 | Warning | `#8F5400` |
 | Danger | `#B42318` |
 | Water (charts) | `#0D6A84` |
@@ -70,8 +72,10 @@ Tested for contrast on the page and panel grounds; see design.md for the full ta
 
 ## Design direction
 
-The farm's exercise book. Most farms already keep records in a school exercise book; the app keeps that habit and makes it talk back.
+The farm's almanac, dyed in indigo. The first version looked like an exercise book and read as plain. This one borrows from two things already around Nigerian farms: indigo cloth, and the printed almanac or extension leaflet.
 
-- What the app works out is printed in ink; what the farmer wrote shows in biro blue, so it is always clear which numbers are theirs.
-- The record book is the one signature surface: ruled lines and a red margin, the dates in the margin, entries in biro blue.
-- Everything else stays quiet: white pages, one typeface (Fira Sans, made for the small screens of low-cost phones), one icon set (Phosphor, regular), fully round buttons, no ambient motion.
+- Indigo has been dyed at the Kofar Mata pits in Kano for about five hundred years, and adire from Abeokuta and Ibadan uses the same blue. It is the colour of every action and of the app's advice.
+- Gold, the colour of dry maize, marks now and nothing else: today's date, the Record button, the next spray window.
+- One signature surface: the adire band, an indigo panel with a resist-dye pattern and the day's number in gold. It opens Today and the landing page.
+- One decision from the content: the season ruler, the crop's stages as one bar with today standing above it, on every field.
+- One serif family, Merriweather, cut down to two small files made for this app: sturdy at 13 px on a cheap screen, fine at 72 px. One icon set (Phosphor, regular), fully round buttons, no ambient motion.

@@ -97,7 +97,7 @@ export function Backup({ onBack }: { onBack: () => void }) {
             <Download className="h-4 w-4" aria-hidden /> Download backup file
           </button>
         </div>
-        {note && <p role="status" className="rounded-lg bg-field-tint px-3 py-2 text-label">{note}</p>}
+        {note && <p role="status" className="rounded-lg bg-leaf-tint px-3 py-2 text-label">{note}</p>}
       </section>
 
       <section className="card space-y-4 p-4" aria-labelledby="restore-h">

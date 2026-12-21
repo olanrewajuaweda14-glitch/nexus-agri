@@ -6,7 +6,7 @@ import type { Insights } from '../lib/useInsights';
 import { key, formatWindow, seasonAhead } from '../lib/engine/plan';
 import { dayDate, daysBetween, shortDate, weekdayLong } from '../lib/dates';
 import { ActionCard, PRIORITY_TONE } from '../components/ActionCard';
-import { CropTimeline, WeekStrip } from '../components/charts';
+import { SeasonRuler, WeekStrip } from '../components/charts';
 import { ErrorNote, Section, Skeleton } from '../components/ui';
 import { DayStrip } from '../components/DayStrip';
 import { CropGlyph } from '../components/CropGlyph';
@@ -97,7 +97,7 @@ export function Today({ farm, ins, done, toggleDone }: Props) {
               <> {stage.nextName} in about {stage.daysToNext} day{stage.daysToNext === 1 ? '' : 's'}.</>
             )}
           </p>
-          {stage.status !== 'not-planted' && <CropTimeline crop={crop} dap={stage.dap} />}
+          {stage.status !== 'not-planted' && <SeasonRuler crop={crop} dap={stage.dap} planted={farm.plantingDate} labels="stages" />}
         </div>
       </header>
 
@@ -157,7 +157,7 @@ export function Today({ farm, ins, done, toggleDone }: Props) {
           <div className="card p-3">
             <WeekStrip weather={forecast} today={today} spray={derived.spray} />
             <p className="mt-2 border-t border-line-2 px-1 pt-3 text-label text-ink-2">
-              <span className="mr-1.5 inline-block h-1.5 w-1.5 rounded-full bg-field align-middle" aria-hidden />
+              <span className="mr-1.5 inline-block h-1.5 w-1.5 rounded-full bg-gold align-middle" aria-hidden />
               {derived.spray.next ? (
                 <>Next spray window <b className="font-medium text-ink">{formatWindow(derived.spray.next, today)}</b></>
               ) : (
@@ -269,7 +269,7 @@ function SeasonWrapUp({ farm, cropName }: { farm: Farm; cropName: string }) {
   const budget = load(KEYS.budget(`${farm.id}:${farm.crop}`), CROPS[farm.crop].exampleBudget);
   const s = summarize(loadRecords(farm), budget, farm.sizeHa);
   return (
-    <section className="card space-y-4 border-field bg-field-tint p-4" aria-labelledby="wrapup-h">
+    <section className="card space-y-4 border-indigo bg-indigo-tint p-4" aria-labelledby="wrapup-h">
       <div>
         <h2 id="wrapup-h" className="text-heading">{cropName} season: wrapping up</h2>
         <p className="mt-1 text-body text-ink-2">

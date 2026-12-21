@@ -47,15 +47,15 @@ export function MoneyOverview({ farms }: { farms: Farm[] }) {
         <dl className="grid grid-cols-3 gap-3">
           <div>
             <dt className="stat-label">Money in</dt>
-            <dd className="num text-figure text-field">{naira(m.in, true)}</dd>
+            <dd className="num text-heading text-leaf sm:text-figure">{naira(m.in, true)}</dd>
           </div>
           <div>
             <dt className="stat-label">Money out</dt>
-            <dd className="num text-figure">{naira(m.out, true)}</dd>
+            <dd className="num text-heading sm:text-figure">{naira(m.out, true)}</dd>
           </div>
           <div>
             <dt className="stat-label">{ahead ? 'Ahead by' : 'Behind by'}</dt>
-            <dd className={`num text-figure ${ahead ? 'text-field' : 'text-danger'}`}>{naira(Math.abs(m.net), true)}</dd>
+            <dd className={`num text-heading sm:text-figure ${ahead ? 'text-leaf' : 'text-danger'}`}>{naira(Math.abs(m.net), true)}</dd>
           </div>
         </dl>
         <div className="flex flex-wrap gap-2">
@@ -93,7 +93,7 @@ export function MoneyOverview({ farms }: { farms: Farm[] }) {
                 <li key={p.id} className="space-y-2 px-4 py-3.5">
                   <div className="flex items-baseline justify-between gap-3">
                     <span className="min-w-0 truncate font-medium">{p.name}</span>
-                    <span className={`num shrink-0 font-medium ${p.net >= 0 ? 'text-field' : 'text-danger'}`}>{p.net >= 0 ? '+' : '−'}{naira(Math.abs(p.net), true)}</span>
+                    <span className={`num shrink-0 font-medium ${p.net >= 0 ? 'text-leaf' : 'text-danger'}`}>{p.net >= 0 ? '+' : '−'}{naira(Math.abs(p.net), true)}</span>
                   </div>
                   <div className="grid grid-cols-2 gap-0.5" aria-hidden>
                     <div className="flex h-2.5 justify-end rounded-l-full bg-line-2">
@@ -141,10 +141,10 @@ export function MoneyOverview({ farms }: { farms: Farm[] }) {
                 <li key={l.key} className="ruled-row pr-3">
                   <span className="ruled-date">{shortDate(l.date)}</span>
                   <span className="min-w-0 flex-1 truncate">
-                    <span className="ink-biro">{l.label}</span>
+                    <span>{l.label}</span>
                     <span className="text-caption text-ink-3"> · {l.part}</span>
                   </span>
-                  <span className={`num shrink-0 ${l.dir === 'in' ? 'ink-biro' : 'text-ink'}`}>{l.dir === 'in' ? '+' : '−'}{naira(l.amount)}</span>
+                  <span className={`num shrink-0 ${l.dir === 'in' ? 'text-leaf' : 'text-ink'}`}>{l.dir === 'in' ? '+' : '−'}{naira(l.amount)}</span>
                 </li>
               ))}
             </ul>

@@ -106,9 +106,9 @@ export function RecordPage({ farms, insights, agenda, done, toggleDone, onSaved,
                 <button
                   type="button"
                   onClick={() => (k === 'store' && !hub.stock.length ? onOpenStore() : setKind(k))}
-                  className="press flex h-full min-h-[104px] w-full flex-col items-start gap-2.5 rounded-card border border-line bg-paper p-3.5 text-left transition-colors duration-150 hover:border-field"
+                  className="press flex h-full min-h-[104px] w-full flex-col items-start gap-2.5 rounded-card border border-line bg-paper p-3.5 text-left transition-colors duration-150 hover:border-indigo"
                 >
-                  <span className="flex h-9 w-9 items-center justify-center rounded-full bg-field-tint text-field">
+                  <span className="flex h-9 w-9 items-center justify-center rounded-full bg-indigo-tint text-indigo">
                     <Icon className="h-5 w-5" aria-hidden />
                   </span>
                   <span>
@@ -166,7 +166,7 @@ export function Day({ value, onChange }: { value: string; onChange: (d: string) 
           { d: today, label: 'Today' },
           { d: yesterday, label: 'Yesterday' },
         ].map((o) => (
-          <button key={o.d} type="button" aria-pressed={value === o.d} onClick={() => onChange(o.d)} className={`rounded-full border-2 px-3.5 py-1.5 font-medium ${value === o.d ? 'border-field bg-field-tint' : 'border-line bg-paper'}`}>
+          <button key={o.d} type="button" aria-pressed={value === o.d} onClick={() => onChange(o.d)} className={`rounded-full border-2 px-3.5 py-1.5 font-medium ${value === o.d ? 'border-indigo bg-indigo-tint' : 'border-line bg-paper'}`}>
             {o.label}
           </button>
         ))}
@@ -182,7 +182,7 @@ export function Chips<T extends string>({ label, value, options, onChange }: { l
       <legend className="mb-1 font-medium">{label}</legend>
       <div className="flex flex-wrap gap-2" role="radiogroup" aria-label={label}>
         {options.map((o) => (
-          <button key={o.value} type="button" role="radio" aria-checked={value === o.value} onClick={() => onChange(o.value)} className={`rounded-full border-2 px-3.5 py-1.5 font-medium ${value === o.value ? 'border-field bg-field-tint' : 'border-line bg-paper'}`}>
+          <button key={o.value} type="button" role="radio" aria-checked={value === o.value} onClick={() => onChange(o.value)} className={`rounded-full border-2 px-3.5 py-1.5 font-medium ${value === o.value ? 'border-indigo bg-indigo-tint' : 'border-line bg-paper'}`}>
             {o.label}
           </button>
         ))}

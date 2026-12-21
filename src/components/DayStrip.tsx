@@ -13,8 +13,8 @@ import { wmo } from '../lib/format';
 type Cell = { hr: number; status: 'good' | 'fair' | 'no' | 'past' };
 
 const FILL: Record<Cell['status'], string> = {
-  good: 'bg-field',
-  fair: 'bg-field-tint ring-1 ring-inset ring-field',
+  good: 'bg-leaf',
+  fair: 'bg-leaf-tint ring-1 ring-inset ring-leaf',
   no: 'bg-line-2',
   past: 'bg-panel',
 };
@@ -105,14 +105,14 @@ export function DayStrip({ weather, spray, today, nowIso, standalone = false }: 
           ))}
         </div>
         <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-caption text-ink-2" aria-hidden>
-          <li className="inline-flex items-center gap-1.5"><span className="h-2.5 w-4 rounded-sm bg-field" />Good to spray</li>
-          <li className="inline-flex items-center gap-1.5"><span className="h-2.5 w-4 rounded-sm bg-field-tint ring-1 ring-inset ring-field" />Possible</li>
+          <li className="inline-flex items-center gap-1.5"><span className="h-2.5 w-4 rounded-sm bg-leaf" />Good to spray</li>
+          <li className="inline-flex items-center gap-1.5"><span className="h-2.5 w-4 rounded-sm bg-leaf-tint ring-1 ring-inset ring-leaf" />Possible</li>
           <li className="inline-flex items-center gap-1.5"><span className="h-2.5 w-4 rounded-sm bg-line-2" />Not safe</li>
         </ul>
       </figure>
 
       <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 border-t border-line-2 px-4 py-2.5 text-label font-medium" role="status">
-        <span className={`h-2 w-2 shrink-0 rounded-full ${verdict.tone === 'good' ? 'bg-field' : verdict.tone === 'fair' ? 'bg-field-tint ring-1 ring-field' : verdict.tone === 'bad' ? 'bg-danger' : 'bg-control'}`} aria-hidden />
+        <span className={`h-2 w-2 shrink-0 rounded-full ${verdict.tone === 'good' ? 'bg-leaf' : verdict.tone === 'fair' ? 'bg-leaf-tint ring-1 ring-leaf' : verdict.tone === 'bad' ? 'bg-danger' : 'bg-control'}`} aria-hidden />
         <span className="min-w-0 flex-1">{verdict.text}</span>
         {verdict.next && <span className="w-full pl-4 text-caption font-normal text-ink-2 sm:ml-auto sm:w-auto sm:pl-0">{verdict.next}</span>}
       </div>

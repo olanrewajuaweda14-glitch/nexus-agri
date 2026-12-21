@@ -5,31 +5,56 @@
  * in src/lib/tokens.ts for canvas and SVG code; tests/tokens.test.ts keeps
  * them equal. Components use these names only, never raw values.
  */
+@font-face {
+  font-family: 'Nexus Serif';
+  src: url('/fonts/nexus-serif-v1.woff2') format('woff2');
+  font-weight: 400 500;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Nexus Display';
+  src: url('/fonts/nexus-display-v1.woff2') format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+  /* English letters only; anything else comes from Nexus Serif, the same design. */
+  unicode-range: U+0020-007E, U+00A0-00FF, U+2009, U+200A, U+2010-2014, U+2018-201E, U+2020-2022, U+2026, U+202F, U+2032, U+2033, U+2039, U+203A, U+2044, U+20A6, U+2190-2193, U+2212;
+}
+
 @theme {
-  /* Fira Sans, 400 and 500 only: it draws every Hausa, Yorùbá and Igbo letter and ₦. */
-  --font-sans: 'Fira Sans', ui-sans-serif, system-ui, sans-serif;
-  --font-display: 'Fira Sans', ui-sans-serif, system-ui, sans-serif;
-  --font-mono: 'Fira Sans', ui-sans-serif, system-ui, sans-serif;
+  /* One family, Merriweather, as two subsets (scripts/fonts.py): Nexus Serif for
+     everything, Nexus Display for titles. Both draw ₦; Nexus Serif draws every
+     Hausa, Yorùbá and Igbo letter. */
+  --font-serif: 'Nexus Serif', Georgia, 'Times New Roman', serif;
+  --font-display: 'Nexus Display', 'Nexus Serif', Georgia, 'Times New Roman', serif;
+  --font-sans: var(--font-serif);
+  --font-mono: var(--font-serif);
+  --default-font-family: var(--font-serif);
 
   /* Neutrals */
   --color-paper: #ffffff;
-  --color-panel: #f3f5f2;
-  --color-ink: #15191c;
-  --color-ink-2: #444c53;
-  --color-ink-3: #5f6870;
-  --color-line: #d8dde1;
-  --color-line-2: #ebeef0;
-  --color-control: #737c84;
+  --color-panel: #f2f3f6;
+  --color-ink: #12152b;
+  --color-ink-2: #454a62;
+  --color-ink-3: #5d637a;
+  --color-line: #d8dbe4;
+  --color-line-2: #e8eaf0;
+  --color-control: #737891;
 
-  /* Brand 1: field green, the app's actions and advice */
-  --color-field: #1c6b43;
-  --color-field-deep: #15553a;
-  --color-field-tint: #e2f0e7;
-  /* Brand 2: biro blue, what the farmer wrote */
-  --color-biro: #2445a6;
-  --color-biro-tint: #e7ecfa;
+  /* Brand 1: indigo, the app's actions and advice */
+  --color-indigo: #2b3990;
+  --color-indigo-deep: #161e4d;
+  --color-indigo-tint: #e8eaf6;
+  --color-on-indigo-2: #b9bfe3;
+  /* The adire band's pattern lines (decorative) */
+  --color-adire: #212a62;
+  /* Brand 2: gold, for now: today's date, Record, the next spray window */
+  --color-gold: #f0b429;
 
   /* Status */
+  --color-leaf: #1e7a46;
+  --color-leaf-tint: #e2f1e7;
   --color-warning: #8f5400;
   --color-warning-tint: #fbefd6;
   --color-danger: #b42318;
@@ -43,12 +68,8 @@
   /* Charts: money in and out. Checked with the dataviz palette validator
      (CVD and normal-vision separation pass); the tan sits under 3:1 on paper,
      so every chart that uses it has a legend, a tooltip and a table view. */
-  --color-chart-in: #17703f;
+  --color-chart-in: #1e7a46;
   --color-chart-out: #c8a55b;
-
-  /* The record book */
-  --color-ruled: #c9d6ee;
-  --color-margin: #e3807a;
 
   /* Plant drawings */
   --color-plant-leaf: #3a8a55;
@@ -60,51 +81,53 @@
   --color-plant-fruit: #c4452f;
   --color-plant-root: #9a6a3c;
 
-  /* Type scale: fixed rem, ratio about 1.2 */
-  --text-display: 2.75rem;
-  --text-display--line-height: 1.1;
+  /* Type scale: fixed rem */
+  --text-numeral: 4.5rem;
+  --text-numeral--line-height: 0.86;
+  --text-numeral--letter-spacing: -0.02em;
+  --text-display: 3rem;
+  --text-display--line-height: 1.04;
   --text-display--letter-spacing: -0.015em;
-  --text-display-lg: 3.5rem;
-  --text-display-lg--line-height: 1.05;
+  --text-display-lg: 4.25rem;
+  --text-display-lg--line-height: 1;
   --text-display-lg--letter-spacing: -0.02em;
-  --text-title: 2rem;
-  --text-title--line-height: 1.15;
+  --text-title: 2.125rem;
+  --text-title--line-height: 1.1;
   --text-title--letter-spacing: -0.01em;
   /* Landing section titles on phones, so a two-line headline stays two lines. */
-  --text-title-sm: 1.625rem;
-  --text-title-sm--line-height: 1.2;
-  --text-title-sm--letter-spacing: -0.01em;
+  --text-title-sm: 1.75rem;
+  --text-title-sm--line-height: 1.15;
+  --text-title-sm--letter-spacing: -0.005em;
   --text-heading: 1.375rem;
   --text-heading--line-height: 1.25;
-  --text-heading--letter-spacing: -0.01em;
   --text-lead: 1.125rem;
-  --text-lead--line-height: 1.5;
+  --text-lead--line-height: 1.55;
   --text-body: 1rem;
-  --text-body--line-height: 1.55;
+  --text-body--line-height: 1.6;
   --text-label: 0.875rem;
-  --text-label--line-height: 1.4;
+  --text-label--line-height: 1.35;
   --text-caption: 0.8125rem;
   --text-caption--line-height: 1.4;
-  --text-figure: 1.75rem;
-  --text-figure--line-height: 1.1;
+  --text-figure: 1.875rem;
+  --text-figure--line-height: 1.05;
 
   /* Radius */
-  --radius-field: 10px;
-  --radius-card: 14px;
-  --radius-sheet: 20px;
+  --radius-field: 12px;
+  --radius-card: 18px;
+  --radius-sheet: 24px;
   /* Tailwind's own radius and shadow names point at the tokens, so a stray
      rounded-xl or shadow-lg still lands on a value from design.md. */
-  --radius-lg: 10px;
-  --radius-xl: 14px;
-  --radius-2xl: 20px;
-  --radius-3xl: 20px;
+  --radius-lg: 12px;
+  --radius-xl: 18px;
+  --radius-2xl: 24px;
+  --radius-3xl: 24px;
 
   /* The one shadow, for things that float above the page */
-  --shadow-float: 0 8px 24px -12px rgb(21 25 28 / 0.35);
-  --shadow-md: 0 8px 24px -12px rgb(21 25 28 / 0.35);
-  --shadow-lg: 0 8px 24px -12px rgb(21 25 28 / 0.35);
-  --shadow-xl: 0 8px 24px -12px rgb(21 25 28 / 0.35);
-  --shadow-2xl: 0 8px 24px -12px rgb(21 25 28 / 0.35);
+  --shadow-float: 0 8px 24px -12px rgb(18 21 43 / 0.35);
+  --shadow-md: 0 8px 24px -12px rgb(18 21 43 / 0.35);
+  --shadow-lg: 0 8px 24px -12px rgb(18 21 43 / 0.35);
+  --shadow-xl: 0 8px 24px -12px rgb(18 21 43 / 0.35);
+  --shadow-2xl: 0 8px 24px -12px rgb(18 21 43 / 0.35);
 
   --ease-out: cubic-bezier(0.2, 0, 0, 1);
 }
@@ -114,14 +137,15 @@
     -webkit-tap-highlight-color: transparent;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
+    font-optical-sizing: auto;
   }
   body {
-    background: var(--color-paper);
+    background: var(--color-panel);
     color: var(--color-ink);
-    font-family: var(--font-sans);
+    font-family: var(--font-serif);
     font-size: var(--text-body);
     line-height: var(--text-body--line-height);
-    caret-color: var(--color-field);
+    caret-color: var(--color-indigo);
   }
   h1,
   h2,
@@ -129,6 +153,15 @@
   h4 {
     font-weight: 400;
     text-wrap: balance;
+  }
+  /* Titles take the display cut; everything smaller stays in Nexus Serif. */
+  .text-numeral,
+  .text-display,
+  .text-display-lg,
+  .text-title,
+  .text-title-sm {
+    font-family: var(--font-display);
+    font-weight: 400;
   }
   p {
     text-wrap: pretty;
@@ -138,11 +171,11 @@
     font-weight: 500;
   }
   ::selection {
-    background: var(--color-field-tint);
+    background: var(--color-indigo-tint);
     color: var(--color-ink);
   }
   :focus-visible {
-    outline: 2px solid var(--color-field);
+    outline: 2px solid var(--color-indigo);
     outline-offset: 2px;
     border-radius: 6px;
   }
@@ -190,7 +223,7 @@
     color: var(--color-ink-3);
   }
   .field:focus {
-    outline: 2px solid var(--color-field);
+    outline: 2px solid var(--color-indigo);
     outline-offset: 2px;
     background: var(--color-paper);
   }
@@ -233,11 +266,27 @@
     padding: 0.375rem 0.875rem;
   }
   .btn-primary {
-    background: var(--color-field);
+    background: var(--color-indigo);
     color: var(--color-paper);
   }
   .btn-primary:hover:not(:disabled) {
-    background: var(--color-field-deep);
+    background: var(--color-indigo-deep);
+  }
+  /* On the adire band: gold, the colour of now. */
+  .btn-gold {
+    background: var(--color-gold);
+    color: var(--color-indigo-deep);
+  }
+  .btn-gold:hover:not(:disabled) {
+    background: var(--color-paper);
+  }
+  /* A quiet outline for the band's second action. */
+  .btn-on-band {
+    border: 1px solid var(--color-on-indigo-2);
+    color: var(--color-paper);
+  }
+  .btn-on-band:hover:not(:disabled) {
+    background: var(--color-adire);
   }
   .btn-secondary {
     background: var(--color-paper);
@@ -248,11 +297,11 @@
     background: var(--color-panel);
   }
   .btn-quiet {
-    color: var(--color-field);
+    color: var(--color-indigo);
     padding-inline: 0.5rem;
   }
   .btn-quiet:hover:not(:disabled) {
-    background: var(--color-field-tint);
+    background: var(--color-indigo-tint);
   }
   .btn-danger {
     color: var(--color-danger);
@@ -262,11 +311,42 @@
     background: var(--color-danger-tint);
   }
 
-  /* The signature surface: an exercise-book page. Ruled every 36px, red margin, entries in biro. */
+  /*
+   * The adire band: indigo cloth with a resist-dye pattern (rings for the tied
+   * circles of oniko, combs and dots for starch-painted eleko). The pattern is a
+   * mask filled with the adire token, so its colour comes from design.md.
+   */
+  .band {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    background: var(--color-indigo-deep);
+    color: var(--color-paper);
+    border-radius: var(--radius-sheet);
+  }
+  .band::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: var(--color-adire);
+    -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64' viewBox='0 0 64 64' fill='none' stroke='black' stroke-width='1.5'%3E%3Ccircle cx='16' cy='16' r='9'/%3E%3Ccircle cx='16' cy='16' r='3.5'/%3E%3Cpath d='M40 9v14M44 9v14M48 9v14M52 9v14M56 9v14'/%3E%3Cpath d='M9 41h14M9 45h14M9 49h14M9 53h14'/%3E%3Ccircle cx='48' cy='48' r='1.75' fill='black' stroke='none'/%3E%3Ccircle cx='42' cy='42' r='1.75' fill='black' stroke='none'/%3E%3Ccircle cx='54' cy='42' r='1.75' fill='black' stroke='none'/%3E%3Ccircle cx='42' cy='54' r='1.75' fill='black' stroke='none'/%3E%3Ccircle cx='54' cy='54' r='1.75' fill='black' stroke='none'/%3E%3C/svg%3E");
+    mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64' viewBox='0 0 64 64' fill='none' stroke='black' stroke-width='1.5'%3E%3Ccircle cx='16' cy='16' r='9'/%3E%3Ccircle cx='16' cy='16' r='3.5'/%3E%3Cpath d='M40 9v14M44 9v14M48 9v14M52 9v14M56 9v14'/%3E%3Cpath d='M9 41h14M9 45h14M9 49h14M9 53h14'/%3E%3Ccircle cx='48' cy='48' r='1.75' fill='black' stroke='none'/%3E%3Ccircle cx='42' cy='42' r='1.75' fill='black' stroke='none'/%3E%3Ccircle cx='54' cy='42' r='1.75' fill='black' stroke='none'/%3E%3Ccircle cx='42' cy='54' r='1.75' fill='black' stroke='none'/%3E%3Ccircle cx='54' cy='54' r='1.75' fill='black' stroke='none'/%3E%3C/svg%3E");
+    -webkit-mask-size: 64px 64px;
+    mask-size: 64px 64px;
+    pointer-events: none;
+  }
+  .band ::selection {
+    background: var(--color-gold);
+    color: var(--color-indigo-deep);
+  }
+  .band :focus-visible {
+    outline-color: var(--color-gold);
+  }
+
+  /* The record book: rows on hairline rules, dates in their own column. */
   .ruled {
-    background-color: var(--color-paper);
-    background-image: linear-gradient(to bottom, transparent 35px, var(--color-ruled) 35px, var(--color-ruled) 36px);
-    background-size: 100% 36px;
+    background: var(--color-paper);
     position: relative;
     border: 1px solid var(--color-line);
     border-radius: var(--radius-card);
@@ -278,37 +358,39 @@
     bottom: 0;
     left: 64px;
     width: 1px;
-    background: var(--color-margin);
+    background: var(--color-line);
     pointer-events: none;
   }
   .ruled-row {
     display: flex;
     align-items: center;
-    min-height: 36px;
+    min-height: 40px;
     gap: 12px;
+    border-top: 1px solid var(--color-line-2);
+  }
+  .ruled-row:first-child {
+    border-top: 0;
   }
   .ruled-row .ruled-date {
     width: 64px;
     flex-shrink: 0;
-    padding-left: 10px;
+    padding-left: 12px;
     font-size: var(--text-caption);
     color: var(--color-ink-3);
     font-variant-numeric: tabular-nums;
   }
-  /* Rows that wrap: every line of text sits on its own rule. */
+  /* Rows that wrap keep their date on the first line. */
   .ruled-wrap .ruled-row {
     align-items: flex-start;
+    padding-block: 9px;
   }
-  .ruled-wrap .ruled-row > * {
-    line-height: 36px;
-  }
-  .ink-biro {
-    color: var(--color-biro);
+  .ruled-wrap .ruled-row .ruled-date {
+    line-height: 22px;
   }
 }
 
 .leaflet-container {
-  font-family: var(--font-sans);
+  font-family: var(--font-serif);
   background: var(--color-panel);
 }
 
@@ -332,7 +414,7 @@
 }
 /* The one see-through surface: the dim behind the phone menu. */
 .scrim {
-  background: rgb(21 25 28 / 0.4);
+  background: rgb(18 21 43 / 0.4);
 }
 .motion-scrim {
   animation: fade 200ms var(--ease-out) both;

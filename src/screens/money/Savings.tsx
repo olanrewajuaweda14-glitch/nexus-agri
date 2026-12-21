@@ -37,7 +37,7 @@ export function Savings({ startAdding = false }: { startAdding?: boolean }) {
 
       {!hub.savings.length && !adding && (
         <div className="rounded-card border border-line bg-paper p-5">
-          <PiggyBank className="h-7 w-7 text-field" aria-hidden />
+          <PiggyBank className="h-7 w-7 text-indigo" aria-hidden />
           <p className="mt-3 max-w-prose text-lead">Say what you are saving for, how much it costs and when you need it. The app works out how much to put aside each week.</p>
         </div>
       )}
@@ -123,13 +123,13 @@ function GoalCard({ goal }: { goal: SavingsGoal }) {
           </button>
         </div>
         <p className="num flex flex-wrap items-baseline gap-x-2">
-          <span className="text-figure ink-biro">{naira(saved)}</span>
+          <span className="text-figure">{naira(saved)}</span>
           <span className="text-ink-2">of {naira(goal.target)}, by {shortDate(goal.by)}</span>
         </p>
         <div className="h-2.5 rounded-full bg-line-2" role="img" aria-label={`${Math.round(share * 100)}% saved`}>
-          <div className="h-full rounded-full bg-field" style={{ width: `${Math.max(share > 0 ? 2 : 0, share * 100)}%` }} />
+          <div className="h-full rounded-full bg-leaf" style={{ width: `${Math.max(share > 0 ? 2 : 0, share * 100)}%` }} />
         </div>
-        <p className={st.kind === 'behind' || st.kind === 'late' ? 'font-medium text-warning' : st.kind === 'done' ? 'font-medium text-field' : 'text-ink-2'}>
+        <p className={st.kind === 'behind' || st.kind === 'late' ? 'font-medium text-warning' : st.kind === 'done' ? 'font-medium text-leaf' : 'text-ink-2'}>
           {st.kind === 'done' && 'Goal reached.'}
           {st.kind === 'on-track' && <>To finish by {shortDate(goal.by)}, save <b className="num text-ink">{naira(st.perWeek)}</b> a week.</>}
           {st.kind === 'behind' && <><span className="num">{naira(st.perWeek)}</span> a week from now on to finish by {shortDate(goal.by)}.</>}
@@ -161,8 +161,8 @@ function GoalCard({ goal }: { goal: SavingsGoal }) {
             {[...goal.deposits].sort((a, b) => b.date.localeCompare(a.date)).map((d) => (
               <li key={d.id} className="ruled-row pr-1">
                 <span className="ruled-date">{shortDate(d.date)}</span>
-                <span className="min-w-0 flex-1 truncate ink-biro">{d.note || (d.amount >= 0 ? 'Put aside' : 'Taken out')}</span>
-                <span className="num shrink-0 ink-biro">{d.amount >= 0 ? '+' : '−'}{naira(Math.abs(d.amount))}</span>
+                <span className="min-w-0 flex-1 truncate">{d.note || (d.amount >= 0 ? 'Put aside' : 'Taken out')}</span>
+                <span className={`num shrink-0 ${d.amount >= 0 ? 'text-leaf' : 'text-ink'}`}>{d.amount >= 0 ? '+' : '−'}{naira(Math.abs(d.amount))}</span>
                 <button type="button" onClick={() => hub.deleteDeposit(goal.id, d.id)} className="rounded-full p-2 text-ink-3 hover:text-danger" aria-label="Delete this entry">
                   <Trash className="h-4 w-4" aria-hidden />
                 </button>

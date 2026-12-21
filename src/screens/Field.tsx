@@ -49,7 +49,7 @@ export function Field({ farm, ins, onUpdateFarm }: { farm: Farm; ins: Insights; 
               <Key swatch="bg-water-tint border border-water" label="Water the roots can use" />
               <span className="inline-flex items-center gap-1.5"><svg width="16" height="4" aria-hidden><line x1="0" y1="2" x2="16" y2="2" stroke="var(--color-danger)" strokeWidth="2" strokeDasharray="4 3" /></svg>Stress line — crop slows below this</span>
               <Key swatch="bg-water" label="Daily rain" />
-              {ins.waterLog.some((e) => e.kind === 'irrigation') && <Key swatch="bg-field" label="Irrigation (your log)" />}
+              {ins.waterLog.some((e) => e.kind === 'irrigation') && <Key swatch="bg-leaf" label="Irrigation (your log)" />}
             </div>
             <p className="text-label text-ink-2">
               {water.stressedNow
@@ -94,12 +94,12 @@ export function Field({ farm, ins, onUpdateFarm }: { farm: Farm; ins: Insights; 
               <ul className="space-y-2">
                 {findings.map((f) => (
                   <li key={f.id} className="card flex gap-3 p-4">
-                    <span className={`mt-1.5 h-2.5 w-2.5 shrink-0 rounded-full ${{ good: 'bg-field', warn: 'bg-warning', bad: 'bg-danger', info: 'bg-water' }[f.tone]}`} aria-hidden />
+                    <span className={`mt-1.5 h-2.5 w-2.5 shrink-0 rounded-full ${{ good: 'bg-leaf', warn: 'bg-warning', bad: 'bg-danger', info: 'bg-water' }[f.tone]}`} aria-hidden />
                     <div>
                       <p className="font-medium">{f.title}</p>
                       <p className="mt-0.5 text-body leading-relaxed text-ink-2">{f.detail}</p>
                       {f.id === 'ph-low' && (
-                        <button type="button" className="mt-2 text-label font-medium text-field underline-offset-2 hover:underline" onClick={() => nav.go('money', { money: 'shop' })}>
+                        <button type="button" className="mt-2 text-label font-medium text-indigo underline-offset-2 hover:underline" onClick={() => nav.go('money', { money: 'shop' })}>
                           See the lime on your buy list
                         </button>
                       )}

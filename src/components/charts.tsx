@@ -2,40 +2,61 @@ import type { CropDef } from '../lib/crops';
 import type { WeatherBundle } from '../lib/types';
 import type { WaterBalance } from '../lib/engine/water';
 import type { SprayHour, SprayOutlook } from '../lib/engine/spray';
-import { hourLabel, monthName, shortDate, weekday } from '../lib/dates';
+import { addDays, hourLabel, monthName, shortDate, weekday } from '../lib/dates';
 
-/* ------------------------------- Crop timeline ------------------------------- */
+/* ------------------------------- Season ruler -------------------------------- */
 
-export function CropTimeline({ crop, dap }: { crop: CropDef; dap: number }) {
+/**
+ * The season ruler: the crop's stages as one bar, split by their length, with
+ * today standing above it. Passed stages are leaf, the stage now is leaf up to
+ * today, stages to come are line-2. "What stage is my crop at" is the question
+ * behind every job, so it sits on Today's farm list and at the top of a plan.
+ */
+export function SeasonRuler({ crop, dap, planted, labels = 'ends', className = '' }: { crop: CropDef; dap: number; planted?: string; labels?: 'ends' | 'stages' | 'none'; className?: string }) {
   const total = crop.maturityDays;
   const stages = crop.stages;
   const pos = Math.max(0, Math.min(1, dap / total));
+  const harvestFrom = crop.tasks.find((t) => t.kind === 'harvest')?.fromDap ?? total;
   return (
-    <div>
-      <div className="relative">
-        <div className="flex h-2.5 overflow-hidden rounded-full bg-line-2" aria-hidden>
+    <div className={className}>
+      <div className="relative pt-1">
+        <div className="flex h-2 gap-[2px]" aria-hidden>
           {stages.map((s, i) => {
-            const end = stages[i + 1]?.startDap ?? total;
-            const w = ((Math.min(end, total) - s.startDap) / total) * 100;
+            const end = Math.min(stages[i + 1]?.startDap ?? total, total);
+            const w = ((end - s.startDap) / total) * 100;
             const filled = dap >= end ? 1 : dap <= s.startDap ? 0 : (dap - s.startDap) / (end - s.startDap);
             return (
-              <div key={s.name} className="relative h-full border-r-2 border-paper last:border-r-0" style={{ width: `${w}%` }}>
-                <div className=" absolute inset-y-0 left-0 bg-field" style={{ width: `${filled * 100}%`}} />
+              <div key={s.name} className="relative h-full overflow-hidden rounded-full bg-line-2" style={{ width: `${w}%` }}>
+                {filled > 0 && <div className="absolute inset-y-0 left-0 bg-leaf" style={{ width: `${filled * 100}%` }} />}
               </div>
             );
           })}
         </div>
-        {dap >= 0 && (
-          <div className="absolute -top-1 h-[18px] w-[3px] -translate-x-1/2 rounded-full bg-ink" style={{ left: `${pos * 100}%` }} aria-hidden />
+        {dap >= 0 && dap <= total + 30 && (
+          <div className="absolute top-0 h-4 w-[3px] -translate-x-1/2 rounded-full bg-ink ring-2 ring-paper" style={{ left: `${pos * 100}%` }} aria-hidden />
         )}
       </div>
-      <ol className="mt-2 hidden justify-between text-caption text-ink-3 sm:flex" aria-label="Growth stages">
-        {stages.map((s) => (
-          <li key={s.name} className={`truncate ${dap >= s.startDap ? 'text-ink-2' : ''}`} style={{ maxWidth: `${100 / stages.length}%` }}>
-            <span className="num">d{s.startDap}</span> {s.name}
-          </li>
-        ))}
-      </ol>
+      {labels === 'ends' && planted && (
+        <p className="num mt-1.5 flex justify-between gap-3 text-caption text-ink-3">
+          <span>Planted {shortDate(planted)}</span>
+          <span>Harvest from {shortDate(addDays(planted, harvestFrom))}</span>
+        </p>
+      )}
+      {labels === 'stages' && planted && (
+        <p className="num mt-1.5 flex justify-between gap-3 text-caption text-ink-3 sm:hidden">
+          <span>Planted {shortDate(planted)}</span>
+          <span>Harvest from {shortDate(addDays(planted, harvestFrom))}</span>
+        </p>
+      )}
+      {labels === 'stages' && (
+        <ol className="mt-2 hidden justify-between text-caption text-ink-3 sm:flex" aria-label="Growth stages">
+          {stages.map((s) => (
+            <li key={s.name} className={`truncate ${dap >= s.startDap ? 'text-ink-2' : ''}`} style={{ maxWidth: `${100 / stages.length}%` }}>
+              <span className="num">d{s.startDap}</span> {s.name}
+            </li>
+          ))}
+        </ol>
+      )}
     </div>
   );
 }

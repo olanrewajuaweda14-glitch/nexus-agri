@@ -8,6 +8,9 @@ import { PERIODS, type Period } from '../lib/ledger';
 import { addDays, localToday, shortDate } from '../lib/dates';
 import { naira } from '../lib/format';
 import { Segmented, Stat, Tabs } from '../components/ui';
+import { Band, DayNumeral } from '../components/Band';
+import { SeasonRuler } from '../components/charts';
+import { CROPS } from '../lib/crops';
 import { MonthChart } from '../components/MonthChart';
 import { Chips, Field, Naira } from './Record';
 
@@ -34,16 +37,19 @@ const GROUPS: { title: string; swatches: Swatch[] }[] = [
   {
     title: 'Brand',
     swatches: [
-      colour('field', 'Actions, selection and the app’s advice', [C.paper, C.field, 'white text on it']),
-      colour('fieldDeep', 'Hover and press for field', [C.paper, C.fieldDeep, 'white text on it']),
-      colour('fieldTint', 'Selected and done fills', [C.field, C.fieldTint, 'field text on it']),
-      colour('biro', 'What the farmer wrote', [C.biro, C.paper, 'on paper']),
-      colour('biroTint', 'Behind grouped entries', [C.biro, C.biroTint, 'biro text on it']),
+      colour('indigo', 'Actions, links, selection, the app’s advice', [C.paper, C.indigo, 'white text on it']),
+      colour('indigoDeep', 'The band, the sidebar, pressed indigo', [C.paper, C.indigoDeep, 'white text on it']),
+      colour('indigoTint', 'Selected fills, the current section', [C.indigo, C.indigoTint, 'indigo text on it']),
+      colour('onIndigo2', 'Second-line text on the band', [C.onIndigo2, C.indigoDeep, 'on indigo-deep']),
+      colour('adire', 'The band’s pattern lines'),
+      colour('gold', 'Now: today’s date, Record, the next spray window', [C.gold, C.indigoDeep, 'on indigo-deep']),
     ],
   },
   {
     title: 'Status',
     swatches: [
+      colour('leaf', 'Done, good, money in', [C.leaf, C.paper, 'on paper']),
+      colour('leafTint', 'Done and success fills', [C.leaf, C.leafTint, 'leaf text on it']),
       colour('warning', 'Due soon, running low', [C.warning, C.paper, 'on paper']),
       colour('warningTint', 'Warning fills', [C.warning, C.warningTint, 'warning text on it']),
       colour('danger', 'Late, losses, money behind', [C.danger, C.paper, 'on paper']),
@@ -55,22 +61,20 @@ const GROUPS: { title: string; swatches: Swatch[] }[] = [
     swatches: [
       colour('ink', 'Text', [C.ink, C.paper, 'on paper']),
       colour('ink2', 'Second-line text', [C.ink2, C.paper, 'on paper']),
-      colour('ink3', 'Captions and units', [C.ink3, C.paper, 'on paper']),
-      colour('control', 'Edges of inputs and tick circles', [C.control, C.paper, 'on paper']),
+      colour('ink3', 'Captions and units', [C.ink3, C.panel, 'on panel']),
+      colour('control', 'Edges of inputs and tick circles', [C.control, C.panel, 'on panel']),
       colour('line', 'Card edges and dividers'),
-      colour('line2', 'Row dividers'),
-      colour('panel', 'Sidebar, bars, inputs at rest'),
-      colour('paper', 'The page'),
+      colour('line2', 'Row dividers, stages to come'),
+      colour('panel', 'The page ground, inputs at rest'),
+      colour('paper', 'Cards and sheets'),
     ],
   },
   {
-    title: 'Weather, soil and the book',
+    title: 'Weather and soil',
     swatches: [
       colour('water', 'Rain and water', [C.water, C.paper, 'on paper']),
       colour('waterTint', 'Water fills', [C.water, C.waterTint, 'water text on it']),
       colour('soil', 'Costs in a field’s charts', [C.soil, C.paper, 'on paper']),
-      colour('ruled', 'Ruled lines in the record book'),
-      colour('margin', 'The record book’s margin'),
     ],
   },
 ];
@@ -83,21 +87,22 @@ const CHART_SWATCHES: Swatch[] = [
 const PLANT_SWATCHES: Swatch[] = (Object.keys(PLANT) as (keyof typeof PLANT)[]).map((k) => ({ token: `plant-${kebab(k)}`, hex: PLANT[k], use: 'Crop drawings' }));
 
 const TYPE: { cls: string; token: string; spec: string; sample: string }[] = [
-  { cls: 'text-display sm:text-display-lg', token: 'display', spec: '44px, 56px on wider screens, 400', sample: 'What your farm needs this week' },
-  { cls: 'text-title', token: 'title', spec: '32px, 400', sample: 'Maize, day 46' },
-  { cls: 'text-heading', token: 'heading', spec: '22px, 400', sample: 'Needs attention' },
-  { cls: 'text-lead', token: 'lead', spec: '18px, 400', sample: 'Spray before ten while the wind is low.' },
-  { cls: 'text-body', token: 'body', spec: '16px, 400', sample: 'Put the second bag of urea on when the soil is moist and no heavy rain is due for two days.' },
-  { cls: 'text-label font-medium', token: 'label', spec: '14px, 500', sample: 'Record a payment' },
-  { cls: 'text-caption', token: 'caption', spec: '13px, 400', sample: 'From the Open-Meteo forecast' },
-  { cls: 'num text-figure font-medium', token: 'figure', spec: '28px, 500, figures line up', sample: '₦96,000' },
+  { cls: 'num text-numeral text-indigo', token: 'numeral', spec: 'Display, 72px. The day’s number on the band', sample: '21' },
+  { cls: 'text-display sm:text-display-lg', token: 'display', spec: 'Display, 48px, 68px on wider screens', sample: 'Know what the farm needs this week' },
+  { cls: 'text-title', token: 'title', spec: 'Display, 34px', sample: 'Maize, day 46' },
+  { cls: 'text-heading', token: 'heading', spec: 'Serif, 22px', sample: 'Needs attention' },
+  { cls: 'text-lead', token: 'lead', spec: 'Serif, 18px', sample: 'Spray before ten while the wind is low.' },
+  { cls: 'text-body', token: 'body', spec: 'Serif, 16px', sample: 'Put the second bag of urea on when the soil is moist and no heavy rain is due for two days.' },
+  { cls: 'text-label font-medium', token: 'label', spec: 'Serif, 14px, 500', sample: 'Record a payment' },
+  { cls: 'text-caption', token: 'caption', spec: 'Serif, 13px', sample: 'From the Open-Meteo forecast' },
+  { cls: 'num text-figure font-medium', token: 'figure', spec: 'Serif, 30px, 500, figures line up', sample: '₦96,000' },
 ];
 
 const RADII = [
   { token: 'radius-control', value: 'Fully round', cls: 'rounded-full', use: 'Buttons, chips, segmented controls' },
-  { token: 'radius-field', value: '10px', cls: 'rounded-field', use: 'Text boxes and selects' },
-  { token: 'radius-card', value: '14px', cls: 'rounded-card', use: 'Cards and the record book' },
-  { token: 'radius-sheet', value: '20px', cls: 'rounded-sheet', use: 'Sidebar, menu, dialogs' },
+  { token: 'radius-field', value: '12px', cls: 'rounded-field', use: 'Text boxes and selects' },
+  { token: 'radius-card', value: '18px', cls: 'rounded-card', use: 'Cards and the record book' },
+  { token: 'radius-sheet', value: '24px', cls: 'rounded-sheet', use: 'The band, sidebar, menu, dialogs' },
 ];
 
 const SPACE: [number, string][] = [[4, 'w-1'], [8, 'w-2'], [12, 'w-3'], [16, 'w-4'], [20, 'w-5'], [24, 'w-6'], [32, 'w-8'], [40, 'w-10'], [56, 'w-14'], [80, 'w-20']];
@@ -109,7 +114,7 @@ const ICONS: [typeof House, string][] = [
 ];
 
 const STATUS = [
-  { cls: 'bg-field-tint text-field', Icon: CheckCircle, label: 'Done' },
+  { cls: 'bg-leaf-tint text-leaf', Icon: CheckCircle, label: 'Done' },
   { cls: 'bg-warning-tint text-warning', Icon: Warning, label: 'Due in 3 days' },
   { cls: 'bg-danger-tint text-danger', Icon: WarningCircle, label: '4 days late' },
   { cls: 'bg-panel text-ink-2', Icon: Info, label: 'Good to know' },
@@ -118,6 +123,9 @@ const STATUS = [
 const MOTION: [string, string][] = [
   ['Button press, scale to 96%', '150 ms'],
   ['Arrow inside a button, 2px on hover', '150 ms'],
+  ['A job’s tick: the circle fills, the tick draws', '200 ms'],
+  ['Segmented thumb, the current section’s pill', '200 ms'],
+  ['Tab underline sliding to the tab you picked', '250 ms'],
   ['Open and close a section', '250 ms'],
   ['Menu drawer, undo bar', '300 ms'],
 ];
@@ -179,19 +187,48 @@ export function DesignSystem() {
         <p className="mt-2 text-lead text-ink-2">Every screen is built from the colours, letters and parts on this page. They are read from the app’s code, so this page cannot drift from the screens.</p>
       </header>
 
-      <Part id="book" title="The farm’s exercise book" note="Ink is what the app worked out. Biro blue is what you wrote. The record book is the one page that looks like paper: ruled lines, a red margin, the date in the margin.">
+      <Part id="almanac" title="The almanac" note="Indigo is the cloth: the Kano dye pits and Abeokuta adire. Gold is for now: today’s date, the Record button, the next spray window. The band opens Today and nothing else wears its pattern.">
+        <div className="grid gap-6 md:grid-cols-2 md:items-start">
+          <Band className="p-5 sm:p-6">
+            <DayNumeral date={today} place="Ogbomosho" />
+            <p className="mt-5 text-title text-paper">Good morning, Ade</p>
+            <p className="mt-3 flex items-center gap-2 text-label text-on-indigo-2">
+              <span className="h-2 w-2 shrink-0 rounded-full bg-gold" aria-hidden />
+              Next spray window <b className="font-medium text-paper">tomorrow, 7 to 10am</b>
+            </p>
+            <div className="mt-5 flex flex-wrap gap-2">
+              <button type="button" className="btn btn-gold press">
+                Record <ArrowRight className="nudge h-5 w-5" aria-hidden />
+              </button>
+              <button type="button" className="btn btn-on-band press">Listen to today</button>
+            </div>
+          </Band>
+          <div className="space-y-6">
+            <div className="card space-y-3 p-4">
+              <p className="flex items-baseline justify-between gap-3">
+                <span className="font-medium">Maize, day 46</span>
+                <span className="text-label text-ink-2">Rapid growth</span>
+              </p>
+              <SeasonRuler crop={CROPS.maize} dap={46} planted={addDays(today, -46)} />
+            </div>
+            <p className="text-caption text-ink-3">The season ruler: the crop’s stages by their length, today standing above. It sits on Today’s farm list and at the top of each field’s plan.</p>
+          </div>
+        </div>
+      </Part>
+
+      <Part id="book" title="The record book" note="Entries sit on hairline rules with the date in its own column. Money in is green with a plus; money out is ink with a minus.">
         <div className="grid gap-6 md:grid-cols-[1fr_14rem] md:items-start">
           <ul className="ruled overflow-hidden" aria-label="Sample record book">
             {book.map((e) => (
               <li key={e.text} className="ruled-row pr-3">
                 <span className="ruled-date">{shortDate(e.date)}</span>
-                <span className="ink-biro min-w-0 flex-1 truncate">{e.text}</span>
-                {e.amount !== null && <span className={`num shrink-0 ${e.dir === 'in' ? 'ink-biro' : 'text-ink'}`}>{e.dir === 'in' ? '+' : '−'}{naira(e.amount)}</span>}
+                <span className="min-w-0 flex-1 truncate">{e.text}</span>
+                {e.amount !== null && <span className={`num shrink-0 ${e.dir === 'in' ? 'text-leaf' : 'text-ink'}`}>{e.dir === 'in' ? '+' : '−'}{naira(e.amount)}</span>}
               </li>
             ))}
           </ul>
           <div className="space-y-4">
-            <Stat label="Profit this month" value={naira(96000 - 62000 - 71500)} tone="danger" note="Worked out, so it is in ink" />
+            <Stat label="Profit this month" value={naira(96000 - 62000 - 71500)} tone="danger" note="In and out for the month" />
             <p className="text-caption text-ink-3">Sample entries, not your records.</p>
           </div>
         </div>
@@ -212,7 +249,7 @@ export function DesignSystem() {
         </div>
       </Part>
 
-      <Part id="type" title="Type" note="Fira Sans at two weights, 400 and 500. Titles stay at 400. It draws every Hausa, Yorùbá and Igbo letter and the naira sign.">
+      <Part id="type" title="Type" note="One family, Merriweather, in two cuts made for this app. Nexus Serif for reading draws every Hausa, Yorùbá and Igbo letter and the naira sign; Nexus Display is for titles. Two weights, 400 and 500. Titles stay at 400.">
         <ul className="divide-y divide-line-2" aria-label="Type scale">
           {TYPE.map((t) => (
             <li key={t.token} className="grid gap-1 py-4 sm:grid-cols-[9rem_1fr] sm:gap-6">
@@ -238,7 +275,7 @@ export function DesignSystem() {
           <ul className="grid grid-cols-2 gap-4" aria-label="Corners">
             {RADII.map((r) => (
               <li key={r.token}>
-                <span className={`block h-16 border-2 border-field bg-field-tint ${r.cls}`} aria-hidden />
+                <span className={`block h-16 border-2 border-indigo bg-indigo-tint ${r.cls}`} aria-hidden />
                 <span className="mt-2 block text-label font-medium">{r.token}</span>
                 <span className="block text-caption text-ink-3">{r.value}. {r.use}</span>
               </li>
@@ -248,14 +285,14 @@ export function DesignSystem() {
             {SPACE.map(([px, w]) => (
               <li key={px} className="flex items-center gap-3">
                 <span className="num w-10 shrink-0 text-right text-caption text-ink-3">{px}px</span>
-                <span className={`h-3 bg-field ${w}`} aria-hidden />
+                <span className={`h-3 rounded-full bg-indigo ${w}`} aria-hidden />
               </li>
             ))}
           </ul>
         </div>
       </Part>
 
-      <Part id="buttons" title="Buttons" note="Fully round, no shadow. The arrow in a button that takes you somewhere moves a little when you point at it. A pressed button shrinks for a moment.">
+      <Part id="buttons" title="Buttons" note="Fully round, no shadow. The arrow in a button that takes you somewhere moves a little when you point at it. A pressed button shrinks for a moment. On the band the main button is gold.">
         <div className="space-y-4">
           <div className="flex flex-wrap items-center gap-3">
             <button type="button" className="btn btn-primary press">
@@ -321,8 +358,8 @@ export function DesignSystem() {
             />
           </div>
           <button type="button" aria-pressed={ticked} onClick={() => setTicked((t) => !t)} className="group flex items-center gap-3 text-left">
-            <span className={`flex h-7 w-7 items-center justify-center rounded-full border-2 transition-colors duration-150 ${ticked ? 'border-field bg-field text-paper' : 'border-ink-3 group-hover:border-field group-hover:bg-field-tint'}`}>
-              <Check className={`h-4 w-4 ${ticked ? '' : 'text-field opacity-0 group-hover:opacity-100'}`} aria-hidden />
+            <span className={`flex h-7 w-7 items-center justify-center rounded-full border-2 transition-colors duration-150 ${ticked ? 'border-leaf bg-leaf text-paper' : 'border-control group-hover:border-leaf group-hover:bg-leaf-tint'}`}>
+              <Check className={`h-4 w-4 ${ticked ? '' : 'text-leaf opacity-0 group-hover:opacity-100'}`} aria-hidden />
             </span>
             <span className={ticked ? 'text-ink-3 line-through' : 'font-medium'}>Weed the north field</span>
           </button>
@@ -359,7 +396,7 @@ export function DesignSystem() {
         </ul>
         <div className="flex items-center gap-6">
           <span className="flex flex-col items-center gap-1 text-caption font-medium">
-            <span className="flex h-10 w-14 items-center justify-center rounded-full bg-field-tint text-field">
+            <span className="flex h-10 w-14 items-center justify-center rounded-full bg-indigo-tint text-indigo">
               <House className="h-6 w-6" weight="fill" aria-hidden />
             </span>
             Current
@@ -384,7 +421,7 @@ export function DesignSystem() {
       <Part id="motion" title="Shadow and motion" note="One shadow, for things that float above the page. Motion only on things you touch, never longer than 300 ms. Phones set to reduce motion get none.">
         <div className="grid gap-6 md:grid-cols-2 md:items-start">
           <div className="flex items-center gap-3 rounded-card bg-ink px-4 py-3 text-paper shadow-float">
-            <Check className="h-5 w-5 text-field-tint" aria-hidden />
+            <Check className="h-5 w-5 text-gold" aria-hidden />
             <span className="min-w-0 flex-1">Weeding ticked off</span>
             <span className="text-label font-medium underline">Undo</span>
           </div>

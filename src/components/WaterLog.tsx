@@ -93,7 +93,7 @@ export function WaterLog({ entries, onChange, today, sizeHa }: { entries: WaterL
         <ul className="divide-y divide-line-2 rounded-xl border border-line-2" aria-label="Your water log">
           {recent.map((e) => (
             <li key={e.id} className="flex items-center gap-3 px-3 py-2 text-label">
-              {e.kind === 'rain' ? <CloudRain className="h-4 w-4 shrink-0 text-water" aria-hidden /> : <Droplets className="h-4 w-4 shrink-0 text-field" aria-hidden />}
+              {e.kind === 'rain' ? <CloudRain className="h-4 w-4 shrink-0 text-water" aria-hidden /> : <Droplets className="h-4 w-4 shrink-0 text-leaf" aria-hidden />}
               <span className="flex-1">
                 {e.kind === 'rain' ? `Rain: ${e.mm} mm (your gauge)` : e.full ? 'Irrigated fully' : `Irrigated ${e.mm} mm`}
                 <span className="text-ink-3">, {relativeDay(e.date, today)}</span>

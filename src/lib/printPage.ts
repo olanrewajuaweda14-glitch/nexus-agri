@@ -8,11 +8,17 @@ import { COLOR } from './tokens';
 
 export const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
 
-const FONT = "'Fira Sans', system-ui, sans-serif";
+const FONT = "'Nexus Serif', Georgia, serif";
+const DISPLAY = "'Nexus Display', 'Nexus Serif', Georgia, serif";
+
+/** The app's own font files, by full address: the print window starts as about:blank. */
+const fontFaces = (origin: string) =>
+  `@font-face{font-family:'Nexus Serif';src:url('${origin}/fonts/nexus-serif-v1.woff2') format('woff2');font-weight:400 500}` +
+  `@font-face{font-family:'Nexus Display';src:url('${origin}/fonts/nexus-display-v1.woff2') format('woff2');font-weight:400;unicode-range:U+0020-007E,U+00A0-00FF,U+2010-2026,U+20A6,U+2212}`;
 
 export const PRINT_CSS = [
   `body{font:14px/1.5 ${FONT};color:${COLOR.ink};margin:32px;max-width:760px}`,
-  `h1{font:400 26px/1.2 ${FONT};margin:0}`,
+  `h1{font:400 28px/1.15 ${DISPLAY};letter-spacing:-0.01em;margin:0}`,
   `h2{font:500 15px/1.3 ${FONT};margin:28px 0 4px}`,
   `p{margin:4px 0;color:${COLOR.ink2}}`,
   `table{width:100%;border-collapse:collapse;margin-top:8px}`,
@@ -34,8 +40,7 @@ export function openPrint(title: string, body: string): boolean {
   if (!w) return false;
   w.document.write(
     `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>${esc(title)}</title>` +
-      `<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fira+Sans:wght@400;500&display=swap">` +
-      `<style>${PRINT_CSS}</style></head><body>${body}<script>window.onload=()=>window.print()</script></body></html>`,
+      `<style>${fontFaces(location.origin)}${PRINT_CSS}</style></head><body>${body}<script>window.onload=()=>document.fonts.ready.then(()=>window.print())</script></body></html>`,
   );
   w.document.close();
   return true;

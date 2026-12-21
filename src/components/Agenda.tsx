@@ -90,8 +90,8 @@ export function AgendaList({ items, farms, done, toggleDone, empty, label }: {
                   className="group flex w-14 shrink-0 items-center justify-center"
                   aria-label={`Mark "${it.title}" as done`}
                 >
-                  <span className={`flex h-7 w-7 items-center justify-center rounded-full border-2 transition-colors group-hover:border-field group-hover:bg-field-tint ${late ? 'border-danger' : 'border-ink-3'}`}>
-                    <Check className="h-4 w-4 text-field opacity-0 transition-opacity group-hover:opacity-100" aria-hidden />
+                  <span className={`flex h-7 w-7 items-center justify-center rounded-full border-2 transition-colors group-hover:border-leaf group-hover:bg-leaf-tint ${late ? 'border-danger' : 'border-ink-3'}`}>
+                    <Check className="h-4 w-4 text-leaf opacity-0 transition-opacity group-hover:opacity-100" aria-hidden />
                   </span>
                 </button>
                 <div className="flex min-w-0 flex-1 items-center gap-2 py-3 pr-2">
@@ -123,7 +123,7 @@ export function AgendaList({ items, farms, done, toggleDone, empty, label }: {
       )}
       {undo && (
         <div role="status" className="motion-toast fixed inset-x-3 bottom-24 z-40 mx-auto flex max-w-md items-center gap-3 rounded-card bg-ink px-4 py-3 text-paper shadow-float lg:bottom-6">
-          <Check className="h-5 w-5 shrink-0 text-field-tint" aria-hidden />
+          <Check className="h-5 w-5 shrink-0 text-gold" aria-hidden />
           <span className="min-w-0 flex-1 truncate">{undo.text}</span>
           <button
             type="button"
