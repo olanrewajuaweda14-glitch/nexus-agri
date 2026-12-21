@@ -1,13 +1,15 @@
 import { useMemo, useState } from 'react';
 import type { AgendaItem } from '../lib/agenda';
 import { HealthPanel } from './Health';
-import { ArrowLeft, Check, PencilSimple as Pencil, Plus, Trash as Trash2 } from '../components/icons';
+import { ArrowLeft, BellRinging, Check, PencilSimple as Pencil, Plus, Trash as Trash2 } from '../components/icons';
+import { HealthCalendarButton } from '../components/HealthCalendar';
+import { deviceOffsetSec, googleCalendarUrl, healthEvent, remindDay } from '../lib/calendar';
 import type { Farm } from '../lib/types';
 import type { Insights } from '../lib/useInsights';
 import { addDays, daysBetween, localToday, relativeDay, shortDate } from '../lib/dates';
 import { naira } from '../lib/format';
 import {
-  ageOn, ageText, eggStats, feedNeed, headCount, healthSchedule, heatDays, lastWeight, money, SPECIES, withdrawals,
+  ageOn, ageText, coverPrices, eggStats, feedNeed, headCount, healthSchedule, heatDays, lastWeight, money, SPECIES, withdrawals,
   type AnimalEvent, type AnimalEventKind, type AnimalGroup, type ScheduledStep, type SpeciesId,
 } from '../lib/livestock';
 import { newId, qtyText } from '../lib/stock';
@@ -386,7 +388,7 @@ function GroupDetail({ group, farms, insights, onBack, onEdit }: { group: Animal
         <ul className="divide-y divide-line-2 overflow-hidden rounded-xl border border-line bg-paper">
           {sched.filter((s) => s.status !== 'before').map((s) => (
             <li key={s.step.id} className="px-4 py-3.5">
-              <StepRow s={s} today={today} onDone={() => setStepDone(stepDone === s.step.id ? null : s.step.id)} open={stepDone === s.step.id} />
+              <StepRow s={s} group={group} today={today} onDone={() => setStepDone(stepDone === s.step.id ? null : s.step.id)} open={stepDone === s.step.id} />
               {stepDone === s.step.id && (
                 <LogForm kind="health" group={group} events={events} stepId={s.step.id} stepTitle={s.step.title} onDone={() => setStepDone(null)} />
               )}
@@ -397,6 +399,9 @@ function GroupDetail({ group, farms, insights, onBack, onEdit }: { group: Animal
           <p className="text-label text-ink-3">
             {sched.filter((s) => s.status === 'before').map((s) => s.step.title).join(', ')}: due before you got them. Ask the seller or hatchery for the record.
           </p>
+        )}
+        {!group.closed && sched.some((s) => COMING.has(s.status)) && (
+          <HealthCalendarButton views={[{ group, events }]} label="Put these dates in my calendar" name={`${group.name} health`} fallback="If your phone can't open it, use Remind me on each step." />
         )}
       </section>
 
@@ -429,11 +434,12 @@ function GroupDetail({ group, farms, insights, onBack, onEdit }: { group: Animal
       <section aria-labelledby="money-h" className="space-y-3">
         <h2 id="money-h" className="text-heading">Money</h2>
         <dl className="grid grid-cols-3 gap-3 rounded-xl border border-line bg-paper p-4">
-          <div><dt className="stat-label">Spent</dt><dd className="num text-figure font-medium">{naira(m.spent, true)}</dd></div>
-          <div><dt className="stat-label">Received</dt><dd className="num text-figure font-medium">{naira(m.received, true)}</dd></div>
-          <div><dt className="stat-label">So far</dt><dd className={`num text-figure font-medium ${m.net < 0 ? 'text-danger' : 'text-field'}`}>{m.net < 0 ? '−' : '+'}{naira(Math.abs(m.net), true)}</dd></div>
+          {/* Three figures side by side: lead size on a phone so "−₦1.37m" fits its column and never breaks after the sign. */}
+          <div><dt className="stat-label">Spent</dt><dd className="num whitespace-nowrap text-lead font-medium sm:text-figure">{naira(m.spent, true)}</dd></div>
+          <div><dt className="stat-label">Received</dt><dd className="num whitespace-nowrap text-lead font-medium sm:text-figure">{naira(m.received, true)}</dd></div>
+          <div><dt className="stat-label">So far</dt><dd className={`num whitespace-nowrap text-lead font-medium sm:text-figure ${m.net < 0 ? 'text-danger' : 'text-field'}`}>{m.net < 0 ? '−' : '+'}{naira(Math.abs(m.net), true)}</dd></div>
         </dl>
-        {n > 0 && m.spent > 0 && <p className="text-label text-ink-3">Cost so far per {sp.one} still here: {naira(Math.round(m.spent / n))}.</p>}
+        <CoverPrices group={group} events={events} today={today} />
       </section>
 
       <section aria-labelledby="history-h" className="space-y-3">
@@ -484,7 +490,55 @@ function GroupDetail({ group, farms, insights, onBack, onEdit }: { group: Animal
   );
 }
 
-function StepRow({ s, today, onDone, open }: { s: ScheduledStep; today: string; onDone: () => void; open: boolean }) {
+const weightText = (kg: number) => (kg < 1 ? `${Math.round(kg * 1000)} g` : `${kg} kg`);
+
+/**
+ * The prices below which selling doesn't cover what the group has cost,
+ * from the farmer's own records. Rounded up, so selling at the price shown
+ * covers the costs.
+ */
+function CoverPrices({ group, events, today }: { group: AnimalGroup; events: AnimalEvent[]; today: string }) {
+  const sp = SPECIES[group.species];
+  const c = coverPrices(group, events, today);
+  const spent = money(events).spent;
+  const rows: { label: string; note: string; amount: number }[] = [];
+  if (c.perCrate) {
+    const crates = Math.floor(c.perCrate.crates);
+    rows.push({ label: 'Per crate of eggs', note: `Costs since you began recording eggs on ${shortDate(c.perCrate.since)}, over ${crates} crates. Buying the hens not counted.`, amount: c.perCrate.amount });
+  }
+  if (c.perKg) rows.push({ label: 'Per kg live weight', note: `From the weighing on ${shortDate(c.perKg.weighedOn)}: ${c.head} ${c.head === 1 ? sp.one : sp.many} at ${weightText(c.perKg.kg)} each.`, amount: c.perKg.amount });
+  if (c.perHead != null) rows.push({ label: `Per ${sp.one}`, note: `What you have spent, less what you have received, over the ${c.head} still here.`, amount: c.perHead });
+  const covered = spent > 0 && c.toCover === 0;
+  if (!rows.length && !covered && !c.cratesPending) return null;
+  return (
+    <div role="group" aria-labelledby="cover-h" className="rounded-xl border border-line bg-paper">
+      <h3 id="cover-h" className="px-4 pb-1 pt-3.5 font-medium">Prices that cover your costs</h3>
+      {rows.length > 0 && (
+        <dl className="divide-y divide-line-2">
+          {rows.map((r) => (
+            <div key={r.label} className="flex items-start gap-4 px-4 py-3">
+              <dt className="min-w-0 flex-1">
+                <span className="block">{r.label}</span>
+                <span className="mt-0.5 block text-label text-ink-2">{r.note}</span>
+              </dt>
+              <dd className="num shrink-0 text-lead font-medium">{naira(Math.ceil(r.amount))}</dd>
+            </div>
+          ))}
+        </dl>
+      )}
+      <div className="space-y-1 border-t border-line-2 px-4 py-3 text-label text-ink-2">
+        {covered && <p>What you have received already covers what you have spent.</p>}
+        {c.cratesPending && <p>Record eggs most days for four weeks to see what each crate costs.</p>}
+        {rows.length > 0 && <p>Selling below {rows.length === 1 ? 'this price' : 'these prices'} doesn't cover the costs you have recorded.</p>}
+      </div>
+    </div>
+  );
+}
+
+/** Steps a reminder still helps with. */
+const COMING = new Set<ScheduledStep['status']>(['upcoming', 'due', 'overdue']);
+
+function StepRow({ s, group, today, onDone, open }: { s: ScheduledStep; group: AnimalGroup; today: string; onDone: () => void; open: boolean }) {
   const chip: [string, string] =
     s.status === 'overdue' ? ['bg-danger-tint text-danger', 'Overdue']
     : s.status === 'due' ? ['bg-warning-tint text-warning', 'Due now']
@@ -501,6 +555,16 @@ function StepRow({ s, today, onDone, open }: { s: ScheduledStep; today: string; 
           {s.status === 'missed' ? 'Ask your vet whether to give it now.' : s.status !== 'done' ? `${shortDate(s.start)} to ${shortDate(s.end)}` : s.step.repeatDays ? `Next from ${shortDate(s.start)}` : ''}
           {s.doneOn && s.status !== 'done' && `, last done ${shortDate(s.doneOn)}`}
         </p>
+        {COMING.has(s.status) && !group.closed && (
+          <a
+            className="mt-1 inline-flex items-center gap-1.5 py-1 text-label text-ink-2 underline-offset-2 hover:text-ink hover:underline"
+            href={googleCalendarUrl(healthEvent(group, s, today), deviceOffsetSec())}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            <BellRinging className="h-4 w-4" aria-hidden /> Remind me {relativeDay(remindDay(s.start, today), today)}
+          </a>
+        )}
         <details className="mt-1 text-body text-ink-2">
           <summary className="cursor-pointer text-label font-medium text-ink-3">How</summary>
           <p className="mt-1">{s.step.how}</p>

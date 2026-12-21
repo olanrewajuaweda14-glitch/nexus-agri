@@ -1,10 +1,13 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { ArrowLeft, CheckCircle as CircleCheck, CloudRain, Coins, Drop as Droplets, Egg, HandCoins, HeartBreak as HeartCrack, Warehouse } from '../components/icons';
+import { ArrowLeft, CheckCircle as CircleCheck, CloudRain, Coins, Drop as Droplets, Egg, HandCoins, HeartBreak as HeartCrack, SprayBottle, Warehouse } from '../components/icons';
+import { HarvestWarning } from '../components/HarvestWarning';
 import type { Farm } from '../lib/types';
 import type { Insights } from '../lib/useInsights';
 import type { AgendaItem } from '../lib/agenda';
 import type { WaterLogEntry } from '../lib/engine/water';
-import { addDays, localToday } from '../lib/dates';
+import { addDays, dayDate, localToday } from '../lib/dates';
+import { checkSpray, safeFrom } from '../lib/sprays';
+import { seasonOf } from '../lib/seasons';
 import { naira } from '../lib/format';
 import { headCount, SPECIES, type AnimalGroup } from '../lib/livestock';
 import { balance, newId, qtyText, unitText, type StockCategory } from '../lib/stock';
@@ -27,6 +30,7 @@ const TITLE: Record<Kind, string> = {
   received: 'Money received',
   rain: 'Rain at a field',
   water: 'Watered a field',
+  spray: 'Sprayed a field',
   store: 'Store in or out',
   job: 'A job is done',
 };
@@ -38,7 +42,7 @@ const TITLE: Record<Kind, string> = {
  * typed twice. It is a page of its own, not a pop-up, so the phone's Back
  * button and the browser's history behave as people expect.
  */
-export function RecordPage({ farms, insights, agenda, done, toggleDone, onSaved, onOpenStore, initialKind, initialCredit = false }: {
+export function RecordPage({ farms, insights, agenda, done, toggleDone, onSaved, onOpenStore, initialKind, initialCredit = false, fieldId }: {
   farms: Farm[];
   insights: Record<string, Insights>;
   agenda: AgendaItem[];
@@ -50,6 +54,8 @@ export function RecordPage({ farms, insights, agenda, done, toggleDone, onSaved,
   initialKind?: Kind;
   /** Open the money form on "on credit". */
   initialCredit?: boolean;
+  /** The field in view when Record was opened; field forms start on it. */
+  fieldId?: string;
 }) {
   const hub = useHub();
   const [kind, setKind] = useState<Kind | null>(initialKind ?? null);
@@ -76,6 +82,7 @@ export function RecordPage({ farms, insights, agenda, done, toggleDone, onSaved,
     { kind: 'received', Icon: HandCoins, hint: 'Sales, paid now or on credit', show: true },
     { kind: 'rain', Icon: CloudRain, hint: 'From your rain gauge', show: farms.length > 0 },
     { kind: 'water', Icon: Droplets, hint: 'Irrigation', show: farms.length > 0 },
+    { kind: 'spray', Icon: SprayBottle, hint: 'Product and days before harvest', show: farms.length > 0 },
     { kind: 'store', Icon: Warehouse, hint: hub.stock.length ? 'Bought or used' : 'Start your store list', show: true },
     { kind: 'job', Icon: CircleCheck, hint: jobs.length ? `${jobs.length} this week` : 'Nothing due', show: jobs.length > 0 },
   ];
@@ -120,7 +127,8 @@ export function RecordPage({ farms, insights, agenda, done, toggleDone, onSaved,
             {kind === 'loss' && <LossForm groups={groups} onSaved={onSaved} />}
             {kind === 'spent' && <MoneyForm dir="out" farms={farms} groups={groups} onSaved={onSaved} credit={initialCredit && kind === initialKind} />}
             {kind === 'received' && <MoneyForm dir="in" farms={farms} groups={groups} onSaved={onSaved} credit={initialCredit && kind === initialKind} />}
-            {(kind === 'rain' || kind === 'water') && <WaterForm kind={kind} farms={farms} insights={insights} onSaved={onSaved} />}
+            {(kind === 'rain' || kind === 'water') && <WaterForm kind={kind} farms={farms} insights={insights} onSaved={onSaved} fieldId={fieldId} />}
+            {kind === 'spray' && <SprayForm farms={farms} onSaved={onSaved} fieldId={fieldId} />}
             {kind === 'store' && <StoreForm farms={farms} groups={groups} onSaved={onSaved} />}
             {kind === 'job' && (
               <div className="space-y-3">
@@ -399,6 +407,7 @@ function MoneyForm({ dir, farms, groups, onSaved, credit: startCredit = false }:
           <NumberInput className="field num" inputMode="numeric" value={count} onChange={setCount} aria-label={`How many ${SPECIES[group.species].many} sold`} />
         </Field>
       )}
+      {dir === 'in' && sale === 'crop' && farm && <HarvestWarning farm={farm} day={date} />}
       {dir === 'in' && sale === 'crop' && farm && !later && (
         <Field label="How much was sold (kg)" note="Optional. With it, the record book works out your price per bag.">
           <NumberInput className="field num" value={kg} onChange={setKg} aria-label="Kilograms sold" />
@@ -413,8 +422,8 @@ function MoneyForm({ dir, farms, groups, onSaved, credit: startCredit = false }:
   );
 }
 
-function WaterForm({ kind, farms, insights, onSaved }: { kind: 'rain' | 'water'; farms: Farm[]; insights: Record<string, Insights>; onSaved: (s: Saved) => void }) {
-  const [fid, setFid] = useState(farms[0].id);
+function WaterForm({ kind, farms, insights, onSaved, fieldId }: { kind: 'rain' | 'water'; farms: Farm[]; insights: Record<string, Insights>; onSaved: (s: Saved) => void; fieldId?: string }) {
+  const [fid, setFid] = useState(farms.find((f) => f.id === fieldId)?.id ?? farms[0].id);
   const [date, setDate] = useState(localToday());
   const [text, setText] = useState('');
   const [full, setFull] = useState(true);
@@ -474,6 +483,52 @@ function WaterForm({ kind, farms, insights, onSaved }: { kind: 'rain' | 'water';
           )}
         </>
       )}
+      <Day value={date} onChange={setDate} />
+      <Actions error={error} />
+    </form>
+  );
+}
+
+/**
+ * A spray, with the days its label says to wait before harvest. The number is
+ * copied from the label, never guessed; left empty, the app tells the farmer
+ * to read the label instead of showing a safe day.
+ */
+function SprayForm({ farms, onSaved, fieldId }: { farms: Farm[]; onSaved: (s: Saved) => void; fieldId?: string }) {
+  const hub = useHub();
+  const [fid, setFid] = useState(farms.find((f) => f.id === fieldId)?.id ?? farms[0].id);
+  const [date, setDate] = useState(localToday());
+  const [product, setProduct] = useState('');
+  const [days, setDays] = useState('');
+  const [error, setError] = useState<string | null>(null);
+  const farm = farms.find((f) => f.id === fid)!;
+  const submit = (e: React.FormEvent) => {
+    e.preventDefault();
+    const problem = checkSpray(product, days);
+    if (problem) return setError(problem);
+    const phiDays = days.trim() === '' ? null : Number(days.trim());
+    const entry = hub.addSpray({ fieldId: farm.id, seasonId: seasonOf(farm), date, product: product.trim().slice(0, 60), phiDays });
+    const safe = safeFrom(entry);
+    onSaved({
+      text: safe ? `Sprayed ${farm.name}. Safe to harvest from ${dayDate(safe)}.` : `Sprayed ${farm.name}. Read the label for the days to wait before harvest.`,
+      undo: () => hub.deleteSpray(entry.id),
+    });
+  };
+  return (
+    <form onSubmit={submit} className="space-y-4" aria-label="Sprayed a field">
+      {farms.length > 1 && (
+        <Field label="Which field">
+          <select className="field" value={fid} onChange={(e) => setFid(e.target.value)}>
+            {farms.map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}
+          </select>
+        </Field>
+      )}
+      <Field label="Product">
+        <input className="field" value={product} onChange={(e) => setProduct(e.target.value)} maxLength={60} placeholder="Name on the bottle or sachet" />
+      </Field>
+      <Field label="Days to wait before harvest" note={'On the label as "PHI" or "pre-harvest interval". Leave it empty if the label doesn\'t say.'}>
+        <input className="field num" type="text" inputMode="numeric" autoComplete="off" value={days} onChange={(e) => setDays(e.target.value.replace(/[^0-9]/g, ''))} placeholder="days" />
+      </Field>
       <Day value={date} onChange={setDate} />
       <Actions error={error} />
     </form>

@@ -5,13 +5,14 @@
  */
 import type { CropDef } from './crops';
 import type { Farm, PlanAction, Priority, WeatherBundle } from './types';
-import { addDays, daysBetween, relativeDay, shortDate } from './dates';
+import { addDays, dayDate, daysBetween, relativeDay, shortDate } from './dates';
 import { key } from './engine/plan';
 import { eggStats, healthSchedule, heatDays, lossRate, SPECIES, withdrawals, type AnimalEvent, type AnimalGroup, type SpeciesId } from './livestock';
 import { balance, findByKey, isLow, qtyText, unitText, type StockItem, type StockMove } from './stock';
 import type { OwnTask } from './tasks';
 import { balanceOf, debtsNeedingAttention, type Debt } from './moni';
 import { naira } from './format';
+import { fieldSprays, harvestHold, nearHarvest, type Spray } from './sprays';
 
 export interface FieldView {
   farm: Farm;
@@ -127,6 +128,8 @@ export function buildAlerts(opts: {
   moves: StockMove[];
   /** Money owed both ways; due or late ones become alerts. */
   debts?: Debt[];
+  /** Sprays with a harvest interval; near harvest a running one becomes an alert. */
+  sprays?: Spray[];
   done: Set<string>;
   today: string;
   lastBackup: string | null;
@@ -147,6 +150,31 @@ export function buildAlerts(opts: {
         });
       } else if (a.checkable && a.overdue && !done.has(key(f.farm, a.id))) {
         out.push({ id: `late:${f.farm.id}:${a.id}`, severity: 'warn', title: `Overdue: ${a.title}`, detail: a.why[0] ?? '', where: f.farm.name, target: { to: 'field', fieldId: f.farm.id, tab: 'today' } });
+      }
+    }
+
+    // Near harvest, a spray whose label interval is still running.
+    const dap = daysBetween(f.farm.plantingDate, today);
+    if (opts.sprays?.length && nearHarvest(f.crop, dap)) {
+      const hold = harvestHold(fieldSprays(opts.sprays, f.farm), today);
+      const target: AlertTarget = { to: 'field', fieldId: f.farm.id, tab: 'today' };
+      if (hold.until) {
+        const { spray } = hold.running[0];
+        const opens = f.crop.tasks.find((t) => t.kind === 'harvest')!.fromDap;
+        out.push({
+          id: `phi:${f.farm.id}:${spray.id}`, severity: dap >= opens ? 'urgent' : 'warn',
+          title: `Not safe to harvest yet: wait until ${dayDate(hold.until)}`,
+          detail: `${spray.product} sprayed on ${shortDate(spray.date)}, ${spray.phiDays} day${spray.phiDays === 1 ? '' : 's'} on the label.`,
+          where: f.farm.name, target,
+        });
+      } else if (hold.unknown.length) {
+        const spray = hold.unknown[0];
+        out.push({
+          id: `phi-label:${f.farm.id}:${spray.id}`, severity: 'warn',
+          title: 'Read the label before you harvest',
+          detail: `${spray.product} sprayed on ${shortDate(spray.date)} with no harvest interval entered.`,
+          where: f.farm.name, target,
+        });
       }
     }
 

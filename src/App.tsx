@@ -102,6 +102,7 @@ function FarmApp() {
   const forgetField = (id: string) => {
     [KEYS.chat(id), `na:prices:${id}`, `na:waterlog:${id}`].forEach(remove);
     removeByPrefix(KEYS.budget(`${id}:`), `na:records:${id}:`, `na:store:${id}:`, `na:cache:plan-tr:${id}:`);
+    hub.sprays.filter((x) => x.fieldId === id).forEach((x) => hub.deleteSpray(x.id));
     setDone((prev) => {
       const next = new Set([...prev].filter((k) => !k.startsWith(`${id}:`)));
       save(KEYS.done, [...next]);

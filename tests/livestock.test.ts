@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { addDays } from '../src/lib/dates';
 import {
-  ageOn, ageText, catfishRation, eggStats, feedNeed, headCount, healthSchedule, heatDays, lossRate, money, SPECIES, withdrawals,
+  ageOn, ageText, catfishRation, coverPrices, eggStats, feedNeed, headCount, healthSchedule, heatDays, lossRate, money, SPECIES, withdrawals,
   type AnimalEvent, type AnimalGroup,
 } from '../src/lib/livestock';
 
@@ -154,5 +154,62 @@ describe('livestock: medicine, feed and heat', () => {
     expect(heatDays(group({ species: 'layer' }), daily, today)).toEqual([{ date: addDays(today, 1), tMax: 35.5 }]);
     expect(heatDays(group({ species: 'goat' }), daily, today)).toEqual([]);
     expect(heatDays(group({ species: 'catfish' }), daily, today)).toEqual([]);
+  });
+});
+
+describe('prices that cover the costs', () => {
+  const T = '2026-11-24';
+  const ev = (x: Omit<AnimalEvent, 'id'>, i: number): AnimalEvent => ({ id: `c${i}`, ...x });
+  const layers: AnimalGroup = { id: 'L', species: 'layer', name: 'Layers', startDate: addDays(T, -90), ageAtStart: 126, startCount: 100, createdAt: '' };
+  const daily = (days: number, count: number, from = 0) => Array.from({ length: days }, (_, k) => ev({ date: addDays(T, -from - k), kind: 'eggs', count }, 100 + from + k));
+
+  it('works out a crate from the costs and eggs since egg records began, leaving out the hens', () => {
+    const events = [
+      ev({ date: addDays(T, -90), kind: 'cost', amount: 400_000, category: 'animals' }, 1),
+      ev({ date: addDays(T, -40), kind: 'cost', amount: 99_000, category: 'feed' }, 2), // before the egg records
+      ev({ date: addDays(T, -20), kind: 'cost', amount: 150_000, category: 'feed' }, 3),
+      ev({ date: addDays(T, -5), kind: 'health', amount: 18_000, stepId: 'worms' }, 4),
+      ...daily(30, 90),
+    ];
+    const c = coverPrices(layers, events, T);
+    // 30 days × 90 eggs = 90 crates; ₦168,000 of feed and medicine.
+    expect(c.perCrate).toEqual({ amount: 168_000 / 90, since: addDays(T, -29), crates: 90 });
+    expect(c.cratesPending).toBe(false);
+    // Laying flocks are sold by the crate, not by the kilogram.
+    expect(c.perKg).toBeNull();
+    expect(c.perHead).toBeCloseTo((400_000 + 99_000 + 150_000 + 18_000) / 100);
+  });
+
+  it('waits for four weeks of steady egg records', () => {
+    const cost = ev({ date: addDays(T, -10), kind: 'cost', amount: 50_000, category: 'feed' }, 1);
+    expect(coverPrices(layers, [cost, ...daily(20, 90)], T)).toMatchObject({ perCrate: null, cratesPending: true });
+    // Thirty days, but eggs written down on only half of them.
+    const gappy = daily(30, 90).filter((_, k) => k % 2 === 0);
+    expect(coverPrices(layers, [cost, ...gappy], T)).toMatchObject({ perCrate: null, cratesPending: true });
+    expect(coverPrices(layers, [cost], T)).toMatchObject({ perCrate: null, cratesPending: false });
+  });
+
+  it('spreads what is not yet covered over the animals still here, and per kg from the last weighing', () => {
+    const broilers: AnimalGroup = { id: 'B', species: 'broiler', name: 'Broilers', startDate: addDays(T, -40), ageAtStart: 0, startCount: 100, createdAt: '' };
+    const events = [
+      ev({ date: addDays(T, -40), kind: 'cost', amount: 90_000, category: 'animals' }, 1),
+      ev({ date: addDays(T, -30), kind: 'cost', amount: 210_000, category: 'feed' }, 2),
+      ev({ date: addDays(T, -12), kind: 'died', count: 4 }, 3),
+      ev({ date: addDays(T, -2), kind: 'sold', count: 16, amount: 60_000 }, 4),
+      ev({ date: addDays(T, -9), kind: 'weight', kg: 1.6 }, 5),
+      ev({ date: addDays(T, -3), kind: 'weight', kg: 2 }, 6),
+    ];
+    const c = coverPrices(broilers, events, T);
+    expect(c.head).toBe(80);
+    expect(c.toCover).toBe(240_000);
+    expect(c.perHead).toBe(3_000);
+    expect(c.perKg).toEqual({ amount: 1_500, weighedOn: addDays(T, -3), kg: 2 });
+    expect(c.perCrate).toBeNull();
+  });
+
+  it('says nothing is left to cover once sales pass costs', () => {
+    const goats: AnimalGroup = { id: 'G', species: 'goat', name: 'Goats', startDate: addDays(T, -200), ageAtStart: 365, startCount: 4, createdAt: '' };
+    const c = coverPrices(goats, [ev({ date: addDays(T, -200), kind: 'cost', amount: 200_000, category: 'animals' }, 1), ev({ date: T, kind: 'sold', count: 2, amount: 260_000 }, 2)], T);
+    expect(c).toMatchObject({ toCover: 0, perHead: null, perKg: null });
   });
 });

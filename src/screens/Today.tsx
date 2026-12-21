@@ -1,10 +1,10 @@
-import { CalendarPlus, ShareNetwork as Share2 } from '../components/icons';
+import { CalendarPlus, ShareNetwork as Share2, Trash, Warning } from '../components/icons';
 import { useMemo, useState } from 'react';
 import { seasonEvents, toIcs } from '../lib/calendar';
 import type { Farm, PlanAction, Priority } from '../lib/types';
 import type { Insights } from '../lib/useInsights';
 import { key, formatWindow, seasonAhead } from '../lib/engine/plan';
-import { daysBetween, shortDate, weekdayLong } from '../lib/dates';
+import { dayDate, daysBetween, shortDate, weekdayLong } from '../lib/dates';
 import { ActionCard, PRIORITY_TONE } from '../components/ActionCard';
 import { CropTimeline, WeekStrip } from '../components/charts';
 import { ErrorNote, Section, Skeleton } from '../components/ui';
@@ -19,6 +19,9 @@ import { loadRecords, summarize } from '../lib/records';
 import { KEYS, load } from '../lib/storage';
 import { CROPS } from '../lib/crops';
 import { naira } from '../lib/format';
+import { fileSlug, saveFile } from '../lib/saveFile';
+import { useHub } from '../lib/hub';
+import { fieldSprays, harvestHold, harvestOpens, nearHarvest, safeFrom, type HarvestHold, type Spray } from '../lib/sprays';
 
 interface Props {
   farm: Farm;
@@ -41,6 +44,25 @@ export function Today({ farm, ins, done, toggleDone }: Props) {
     () => planText({ cropName: crop.name, stage: { status: stage.status, dap: stage.dap, name: stage.name }, today, plan, labels: { now: PRIORITY_TONE.now.label, week: PRIORITY_TONE.week.label, watch: PRIORITY_TONE.watch.label } }),
     [crop.name, stage.status, stage.dap, stage.name, today, plan],
   );
+  const hub = useHub();
+  const sprays = fieldSprays(hub.sprays, farm);
+  const hold = harvestHold(sprays, today);
+  const holdShown = stage.status !== 'not-planted' && nearHarvest(crop, stage.dap) && (hold.running.length > 0 || hold.unknown.length > 0);
+  // A harvest job inside a spray's interval says so first; a spray job near
+  // harvest says that the label's wait can hold up picking.
+  const latest = hold.running[0];
+  const opens = harvestOpens(crop, farm.plantingDate);
+  const nearPicking = stage.status !== 'not-planted' && nearHarvest(crop, stage.dap) && opens;
+  const shown = (a: PlanAction): PlanAction => {
+    if (latest && a.kind === 'harvest') return { ...a, why: [`Wait until ${dayDate(latest.until)}: ${latest.spray.product} was sprayed on ${shortDate(latest.spray.date)}.`, ...a.why] };
+    if (nearPicking && a.kind === 'spray') {
+      const note = opens > today
+        ? `Harvest starts around ${dayDate(opens)}. Check the label's days before harvest: a long wait can hold up picking.`
+        : `The harvest window is open. Check the label's days before harvest: nothing from the sprayed part can be picked until they pass.`;
+      return { ...a, why: [...a.why, note] };
+    }
+    return a;
+  };
 
   return (
     <div className="space-y-8">
@@ -78,6 +100,8 @@ export function Today({ farm, ins, done, toggleDone }: Props) {
           {stage.status !== 'not-planted' && <CropTimeline crop={crop} dap={stage.dap} />}
         </div>
       </header>
+
+      {holdShown && <HoldBanner hold={hold} />}
 
       {stage.status === 'mature' && <SeasonWrapUp farm={farm} cropName={crop.name} />}
 
@@ -118,7 +142,7 @@ export function Today({ farm, ins, done, toggleDone }: Props) {
                     {PRIORITY_TONE[p].label} <span className="num font-normal text-ink-3">{items.length}</span>
                   </h3>
                   {items.map((a, i) => (
-                    <ActionCard key={a.id} action={a} farm={farm} offsetSec={offsetSec} done={isDone(a)} onToggle={() => toggleDone(key(farm, a.id))} defaultOpen={p === 'now' && i === 0 && !isDone(a)} />
+                    <ActionCard key={a.id} action={shown(a)} farm={farm} offsetSec={offsetSec} done={isDone(a)} onToggle={() => toggleDone(key(farm, a.id))} defaultOpen={p === 'now' && i === 0 && !isDone(a)} />
                   ))}
                 </div>
               );
@@ -161,6 +185,8 @@ export function Today({ farm, ins, done, toggleDone }: Props) {
         </Section>
       )}
 
+      {sprays.length > 0 && <SprayList sprays={sprays} onDelete={hub.deleteSpray} />}
+
       {!loading && (open.length > 0 || stage.status !== 'mature') && (
         <div className="space-y-2">
           <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
@@ -180,6 +206,60 @@ export function Today({ farm, ins, done, toggleDone }: Props) {
         </div>
       )}
     </div>
+  );
+}
+
+/** Near harvest: the sprays whose label interval is still running. */
+function HoldBanner({ hold }: { hold: HarvestHold }) {
+  return (
+    <section className="flex gap-3 rounded-card border border-danger bg-danger-tint p-4" aria-labelledby="hold-h">
+      <Warning className="mt-0.5 h-5 w-5 shrink-0 text-danger" aria-hidden />
+      <div className="min-w-0 space-y-1">
+        <h2 id="hold-h" className="text-lead font-medium text-danger">
+          {hold.until ? <>Do not harvest before {dayDate(hold.until)}</> : <>Read the label before you harvest</>}
+        </h2>
+        {hold.running.map(({ spray }) => (
+          <p key={spray.id} className="text-body text-ink">
+            {spray.product} sprayed on {shortDate(spray.date)}. The label says <span className="num">{spray.phiDays}</span> day{spray.phiDays === 1 ? '' : 's'}.
+          </p>
+        ))}
+        {hold.unknown.map((spray) => (
+          <p key={spray.id} className="text-body text-ink">
+            {spray.product} sprayed on {shortDate(spray.date)}. No harvest interval entered: read the label before you harvest.
+          </p>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+/** This season's sprays on the field, newest first, with the first safe day for each. */
+function SprayList({ sprays, onDelete }: { sprays: Spray[]; onDelete: (id: string) => void }) {
+  return (
+    <Section title="Sprays this season" id="sprays">
+      <ol className="card divide-y divide-line-2">
+        {sprays.map((s) => {
+          const safe = safeFrom(s);
+          return (
+            <li key={s.id} className="flex items-center gap-4 py-2.5 pl-4 pr-2">
+              <span className="num w-16 shrink-0 text-label text-ink-2">{shortDate(s.date)}</span>
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-body">{s.product}</span>
+                <span className="block text-caption text-ink-2">{safe ? `Safe from ${dayDate(safe)}` : 'No interval entered'}</span>
+              </span>
+              <button
+                type="button"
+                className="shrink-0 rounded-full p-2 text-ink-3 hover:bg-panel hover:text-danger"
+                aria-label={`Delete ${s.product}, sprayed ${shortDate(s.date)}`}
+                onClick={() => confirm(`Delete the spray of ${s.product} on ${shortDate(s.date)}?`) && onDelete(s.id)}
+              >
+                <Trash className="h-4 w-4" aria-hidden />
+              </button>
+            </li>
+          );
+        })}
+      </ol>
+    </Section>
   );
 }
 
@@ -259,11 +339,7 @@ function saveSeasonCalendar(farm: Farm, ins: Insights, done: Set<string>): strin
   const events = seasonEvents(farm, ins.crop, ins.today, done);
   if (!events.length) return 'No field jobs left to remind you about this season.';
   const ics = toIcs(events, `Nexus Agri — ${farm.name}`, ins.weather.data?.utcOffsetSeconds ?? 3600);
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(new Blob([ics], { type: 'text/calendar;charset=utf-8' }));
-  a.download = `nexus-agri-${farm.name.replace(/[^\w-]+/g, '-').toLowerCase()}-season.ics`;
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  saveFile(ics, `nexus-agri-${fileSlug(farm.name)}-season.ics`, 'text/calendar;charset=utf-8');
   return `Saved ${events.length} reminders. Open the downloaded file to add them to your calendar (each one alerts you at 7 am). If your phone can't open it, use "Remind me" on each job instead.`;
 }
 

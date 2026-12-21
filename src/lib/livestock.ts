@@ -349,6 +349,63 @@ export function money(events: AnimalEvent[]) {
   return { spent, received, net: received - spent };
 }
 
+/** Eggs in a crate (tray) as sold in Nigerian markets. */
+export const EGGS_PER_CRATE = 30;
+/** Egg records needed before a cost per crate is shown: four weeks, logged on most days. */
+export const CRATE_MIN_DAYS = 28;
+const CRATE_MIN_COVER = 0.8;
+const CRATE_MIN_CRATES = 10;
+
+export interface CoverPrices {
+  /** Spent less received; 0 once the money in covers the money out. */
+  toCover: number;
+  head: number;
+  /** Lowest price for each animal still here that gets back what is not yet covered. */
+  perHead: number | null;
+  /** The same per kg of live weight, from the last weighing (not for laying flocks). */
+  perKg: { amount: number; weighedOn: string; kg: number } | null;
+  /** Running cost of a crate of eggs since egg records began, hens' purchase left out. */
+  perCrate: { amount: number; since: string; crates: number } | null;
+  /** Eggs are being recorded, but not yet for long or often enough for `perCrate`. */
+  cratesPending: boolean;
+}
+
+/**
+ * The prices below which a group's sales don't cover the costs recorded for
+ * it. Nothing is estimated: every figure comes from the farmer's own records,
+ * and a figure is left out until there are enough of them.
+ */
+export function coverPrices(g: AnimalGroup, events: AnimalEvent[], today: string): CoverPrices {
+  const sp = SPECIES[g.species];
+  const head = headCount(g, events, today);
+  const m = money(events);
+  const toCover = Math.max(0, m.spent - m.received);
+  const perHead = head > 0 && toCover > 0 ? toCover / head : null;
+  const w = lastWeight(events);
+  const perKg = !sp.eggs && perHead != null && w?.kg ? { amount: perHead / w.kg, weighedOn: w.date, kg: w.kg } : null;
+
+  let perCrate: CoverPrices['perCrate'] = null;
+  let cratesPending = false;
+  if (sp.eggs) {
+    const byDate = new Map<string, number>();
+    for (const e of events) if (e.kind === 'eggs' && e.count && e.date <= today) byDate.set(e.date, (byDate.get(e.date) ?? 0) + e.count);
+    const since = [...byDate.keys()].sort()[0];
+    if (since) {
+      const span = daysBetween(since, today) + 1;
+      const crates = [...byDate.values()].reduce((s, n) => s + n, 0) / EGGS_PER_CRATE;
+      const costs = events
+        .filter((e) => e.amount && e.date >= since && e.date <= today && (e.kind === 'health' || (e.kind === 'cost' && e.category !== 'animals')))
+        .reduce((s, e) => s + e.amount!, 0);
+      if (span >= CRATE_MIN_DAYS && byDate.size >= CRATE_MIN_COVER * span && crates >= CRATE_MIN_CRATES) {
+        if (costs > 0) perCrate = { amount: costs / crates, since, crates };
+      } else {
+        cratesPending = true;
+      }
+    }
+  }
+  return { toCover, head, perHead, perKg, perCrate, cratesPending };
+}
+
 /** Treatments whose withdrawal period is still running on `today`. */
 export function withdrawals(events: AnimalEvent[], today: string) {
   const out: { event: AnimalEvent; meatUntil: string | null; eggsUntil: string | null }[] = [];

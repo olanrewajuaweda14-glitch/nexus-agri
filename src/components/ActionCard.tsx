@@ -174,6 +174,11 @@ export function ActionCard({ action, done, onToggle, defaultOpen = false, farm, 
                   {step.label} <ArrowRight className="h-4 w-4" aria-hidden />
                 </button>
               )}
+              {action.kind === 'spray' && farm && (
+                <button type="button" className="btn btn-secondary press px-3 py-1.5 text-label" onClick={() => nav.record('spray')}>
+                  <SprayCan className="h-4 w-4" aria-hidden /> Record the spray
+                </button>
+              )}
               <button
                 type="button"
                 className="btn press px-3 py-1.5 text-label text-field hover:bg-field-tint"

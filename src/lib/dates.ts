@@ -26,6 +26,9 @@ export const shortDate = (d: string) => {
   return `${dt.getUTCDate()} ${MONTHS[dt.getUTCMonth()]}`;
 };
 
+/** "Tue 24 Dec": a day people can find on a calendar without counting. */
+export const dayDate = (d: string) => `${weekday(d)} ${shortDate(d)}`;
+
 /** "today", "tomorrow", "Thu", or "12 Dec" relative to `today`. */
 export const relativeDay = (d: string, today: string) => {
   const n = daysBetween(today, d);

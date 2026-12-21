@@ -9,6 +9,7 @@ import { localToday, shortDate } from '../../lib/dates';
 import { naira } from '../../lib/format';
 import { KEYS, load, save } from '../../lib/storage';
 import { NumberInput, Section, Segmented, Stat } from '../../components/ui';
+import { HarvestWarning } from '../../components/HarvestWarning';
 
 const KIND_LABEL: Record<RecordKind, string> = { expense: 'Spent', harvest: 'Harvested', sale: 'Sold' };
 
@@ -43,7 +44,7 @@ export function RecordsView({ farm, budget }: { farm: Farm; budget: Budget }) {
         <Stat label="Cash so far" value={s.cashSoFar} format={(n) => naira(n, true)} tone={s.cashSoFar >= 0 ? 'field' : 'danger'} note={s.unsoldKg > 0 ? `${(s.unsoldKg / 1000).toFixed(2)} t still unsold` : 'sales minus spending'} />
       </div>
 
-      <AddRecord budget={budget} onAdd={(r) => commit([...records, r])} />
+      <AddRecord farm={farm} budget={budget} onAdd={(r) => commit([...records, r])} />
 
       {s.spent > 0 && (
         <Section title="Spending against plan" id="vs-plan">
@@ -163,7 +164,7 @@ export function RecordsView({ farm, budget }: { farm: Farm; budget: Budget }) {
   );
 }
 
-function AddRecord({ budget, onAdd }: { budget: Budget; onAdd: (r: FarmRecord) => void }) {
+function AddRecord({ farm, budget, onAdd }: { farm: Farm; budget: Budget; onAdd: (r: FarmRecord) => void }) {
   const [kind, setKind] = useState<RecordKind>('expense');
   const [date, setDate] = useState(localToday());
   const [category, setCategory] = useState(budget.costs[0]?.id ?? 'other');
@@ -242,6 +243,7 @@ function AddRecord({ budget, onAdd }: { budget: Budget; onAdd: (r: FarmRecord) =
           </label>
         )}
       </div>
+      {kind !== 'expense' && date && <HarvestWarning farm={farm} day={date} />}
       {kind === 'sale' && amount > 0 && kg > 0 && <p className="text-label text-ink-2">That's {naira((amount / kg) * 100)} per 100 kg bag ({naira((amount / kg) * 1000, true)}/t).</p>}
       {error && <p role="alert" className="text-label text-danger">{error}</p>}
       <button type="submit" className="btn btn-primary press">Add {KIND_LABEL[kind].toLowerCase()}</button>
