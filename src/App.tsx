@@ -7,6 +7,9 @@ import { PriceBand } from './components/PriceBand';
 import { EMPTY, EXAMPLE, FIELDS, result, type Batch, type Field } from './lib/batch';
 import { loadBatch, saveBatch } from './lib/storage';
 
+/** Shares the app and none of the numbers: a last price that reaches the buyer is no use. */
+const invite = () => `https://wa.me/?text=${encodeURIComponent(`Selling broilers? This works out the least you can take for a bird, and whether another week of feed would pay: ${location.origin}`)}`;
+
 export function App() {
   const [batch, setBatch] = useState<Batch>(loadBatch);
   const [example, setExample] = useState(false);
@@ -79,11 +82,16 @@ export function App() {
       </main>
       <footer className="mt-8 flex flex-wrap items-center justify-between gap-x-6 gap-y-2 border-t border-line px-4 pt-4 text-label text-ink-2">
         <p>{saved ? 'Your numbers stay on this device.' : "This device isn't saving your numbers. They'll be gone when you close the page."}</p>
-        {hasNumbers && !example && (
-          <button type="button" className="btn btn-quiet -mx-2" onClick={newBatch}>
-            Start a new batch
-          </button>
-        )}
+        <div className="-mx-2 flex flex-wrap gap-x-2">
+          <a className="btn btn-quiet" href={invite()} target="_blank" rel="noreferrer">
+            Send to another farmer
+          </a>
+          {hasNumbers && !example && (
+            <button type="button" className="btn btn-quiet" onClick={newBatch}>
+              Start a new batch
+            </button>
+          )}
+        </div>
       </footer>
       {cleared && (
         <div className="motion-toast card fixed inset-x-3 bottom-3 mx-auto flex max-w-sm items-center justify-between gap-3 px-4 py-2 shadow-float" role="status">
