@@ -31,12 +31,14 @@ const Ask = lazy(() => import('./screens/Ask').then((m) => ({ default: m.Ask }))
 // phone is idle, so the service worker has them for offline use.
 const later = {
   animals: () => import('./screens/Animals'),
+  lastPrice: () => import('./screens/LastPrice'),
   stock: () => import('./screens/Stock'),
   savings: () => import('./screens/money/Savings'),
   owed: () => import('./screens/money/Owed'),
   statement: () => import('./screens/money/Statement'),
 };
 const Animals = lazy(() => later.animals().then((m) => ({ default: m.Animals })));
+const LastPrice = lazy(() => later.lastPrice().then((m) => ({ default: m.LastPrice })));
 const Stock = lazy(() => later.stock().then((m) => ({ default: m.Stock })));
 const Savings = lazy(() => later.savings().then((m) => ({ default: m.Savings })));
 const Owed = lazy(() => later.owed().then((m) => ({ default: m.Owed })));
@@ -45,7 +47,7 @@ const warmLater = () => Object.values(later).forEach((load) => load().catch(() =
 const DesignSystem = lazy(() => import('./screens/DesignSystem').then((m) => ({ default: m.DesignSystem })));
 
 const HASH: Record<Tab, string> = {
-  home: '', today: 'plan', weather: 'weather', field: 'field', fieldmoney: 'field-money', animals: 'animals',
+  home: '', today: 'plan', weather: 'weather', field: 'field', fieldmoney: 'field-money', animals: 'animals', lastprice: 'last-price',
   money: 'money', savings: 'savings', owed: 'owed', statement: 'statement', store: 'store', ask: 'ask', record: 'record', design: 'design-system',
   tasks: 'tasks', alerts: 'alerts', health: 'health',
 };
@@ -227,6 +229,8 @@ export function Shell(p: ShellProps) {
         return <Home farms={farms} insights={insights} agenda={agenda} alerts={alerts} hiddenAlerts={hiddenAlerts} done={done} toggleDone={p.toggleDone} onClearSample={p.onClearSample} startAddingTask={!!intent?.addTask} />;
       case 'animals':
         return <Animals farms={farms} insights={insights} agenda={agenda} done={done} toggleDone={p.toggleDone} openGroup={intent?.groupId} startAdding={!!intent?.addGroup} />;
+      case 'lastprice':
+        return <LastPrice openGroup={intent?.groupId} />;
       case 'ask':
         return <Ask farm={field} ins={ins} initialQuestion={intent?.ask} initialMode={intent?.askMode} />;
       case 'money':

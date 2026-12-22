@@ -49,7 +49,7 @@
   --color-on-indigo-2: #b9bfe3;
   /* The adire band's pattern lines (decorative) */
   --color-adire: #212a62;
-  /* Brand 2: gold, for now: today's date, Record, the next spray window */
+  /* Brand 2: gold, for now: today's date, Record, the next spray window, today's last price */
   --color-gold: #f0b429;
 
   /* Status */
@@ -386,6 +386,25 @@
   }
   .ruled-wrap .ruled-row .ruled-date {
     line-height: 22px;
+  }
+
+  /* A sum on the Last price page: what it is on the left, the number on the right. */
+  .tally-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 9.5rem;
+    align-items: center;
+    gap: 0.75rem;
+    padding-block: 0.5rem;
+    border-top: 1px solid var(--color-line-2);
+  }
+  .tally-row:first-child {
+    border-top: 0;
+  }
+  /* The line a sum is written under. */
+  .tally-sum {
+    border-top-color: var(--color-control);
+    font-weight: 500;
+    min-height: 44px;
   }
 }
 

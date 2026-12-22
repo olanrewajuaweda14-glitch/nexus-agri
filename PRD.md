@@ -19,6 +19,7 @@ Version: farm hub, rebrand. Users: smallholder farmers in Nigeria with crops and
 
 - **Pest count (round four).** On a maize field, the fall armyworm job opens a count: five stops of ten plants, tap the plants with fresh damage. The app shows the share, the mark for the crop's stage and what to do. Every count is kept with its date.
 - **Sale-day plan (round four).** On Animals: choose Christmas, New Year, Easter, Eid-el-Fitr, Eid-el-Kabir or a date of your own, and broilers, sheep or goats. The plan gives the dates to book, start, vaccinate, feed and sell, and puts them in your tasks or the phone calendar.
+- **Last price.** A page in Animals for the moment a buyer names a price. It gives the least to take for one animal, says what the offer leaves or loses, and gives next week's price that would make another week of feed worth it. A group in the app fills it in from its own records; birds that aren't in the app are copied from the notebook.
 
 ## Nice-to-haves
 
@@ -48,6 +49,9 @@ Version: farm hub, rebrand. Users: smallholder farmers in Nigeria with crops and
 
 - The pest count uses 5 stops of 10 plants. The share is plants with fresh damage over plants looked at. For maize fall armyworm the mark is 20% in early whorl (before day 25 in the crop table) and 40% in late whorl (day 25 to tasselling), from the CIMMYT field guide for Africa and a review of fall armyworm in sub-Saharan Africa. After tasselling the count is kept without a verdict. Other crops' scouting jobs keep the count and the trend without a verdict. Saving a count does not tick the job off, because a ticked weekly job leaves the list and the result with it.
 - A count at or above the mark says to act in the next good spray window and links to the mix calculator, the spray record and the photo check. Below the mark it says when to count again (7 days).
+- Last price is what has been spent, plus what was bought on credit and is still unpaid, less what has been received, over the animals left, rounded up to the next ₦50. Money buyers still owe is shown but not counted until it is paid. Layers and catfish are left out: they sell by the crate and by weight.
+- Last price treats a blank as unknown, never as zero. When a group's records show no purchase cost, or no feed for broilers and pigs, the page says the true price is higher. A meat withdrawal period that is still running is shown above the offer.
+- Next week's price is today's offer for every animal left plus one week of feed, over the same animals, rounded up to ₦50. Money already spent plays no part in it. The bags start from the app's feed guide for the animals' age and can be changed.
 - The sale-day plan aims to have animals ready 3 days before the day. Broilers: 6, 7 or 8 weeks of growing (default 7); chicks booked 12 weeks before they arrive; vaccine dates from the broiler schedule the app already follows; feed from its broiler intake table, in 25 kg bags of starter (first 4 weeks) and finisher. Sheep and goats: lean animals bought 104 days before (14 days to settle, 90 days of fattening), dewormed and given PPR vaccine in the first week.
 - Easter is worked out for any year. The Eid dates are the expected ones and the plan says so: the day depends on the moon and is announced in Nigeria by the Sultan of Sokoto. A date already too close for the plan moves to the next year and says why.
 
@@ -83,7 +87,7 @@ Tested for contrast on the paper and panel grounds; see design.md for the full t
 The farm's almanac, dyed in indigo. The first version looked like an exercise book and read as plain. This one borrows from two things already around Nigerian farms: indigo cloth, and the printed almanac or extension leaflet.
 
 - Indigo has been dyed at the Kofar Mata pits in Kano for about five hundred years, and adire from Abeokuta and Ibadan uses the same blue. It is the colour of every action and of the app's advice.
-- Gold, the colour of dry maize, marks now and nothing else: today's date, the Record button, the next spray window.
-- One signature surface: the adire band, an indigo panel with a resist-dye pattern and the day's number in gold. It opens Today and the landing page.
+- Gold, the colour of dry maize, marks now and nothing else: today's date, the Record button, the next spray window, today's last price.
+- One signature surface: the adire band, an indigo panel with a resist-dye pattern and the day's number in gold. It opens Today and the landing page, and holds the price on Last price.
 - One decision from the content: the season ruler, the crop's stages as one bar with today standing above it, on every field.
 - One serif family, Merriweather, cut down to two small files made for this app: sturdy at 13 px on a cheap screen, fine at 72 px. One icon set (Phosphor, regular), fully round buttons, no ambient motion.

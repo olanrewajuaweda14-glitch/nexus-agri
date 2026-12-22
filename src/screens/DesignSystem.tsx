@@ -44,7 +44,7 @@ const GROUPS: { title: string; swatches: Swatch[] }[] = [
       colour('indigoTint', 'Selected fills, the current section', [C.indigo, C.indigoTint, 'indigo text on it']),
       colour('onIndigo2', 'Second-line text on the band', [C.onIndigo2, C.indigoDeep, 'on indigo-deep']),
       colour('adire', 'The band’s pattern lines'),
-      colour('gold', 'Now: today’s date, Record, the next spray window', [C.gold, C.indigoDeep, 'on indigo-deep']),
+      colour('gold', 'Now: today’s date, Record, the next spray window, today’s last price', [C.gold, C.indigoDeep, 'on indigo-deep']),
     ],
   },
   {

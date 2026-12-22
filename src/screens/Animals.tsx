@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { SaleDayPlanner } from '../components/SaleDayPlanner';
 import type { AgendaItem } from '../lib/agenda';
 import { HealthPanel } from './Health';
-import { ArrowLeft, BellRinging, Check, PencilSimple as Pencil, Plus, Trash as Trash2 } from '../components/icons';
+import { ArrowLeft, ArrowRight, BellRinging, Check, PencilSimple as Pencil, Plus, Trash as Trash2 } from '../components/icons';
 import { HealthCalendarButton } from '../components/HealthCalendar';
 import { deviceOffsetSec, googleCalendarUrl, healthEvent, remindDay } from '../lib/calendar';
 import type { Farm } from '../lib/types';
@@ -13,6 +13,7 @@ import {
   ageOn, ageText, coverPrices, eggStats, feedNeed, headCount, healthSchedule, heatDays, lastWeight, money, SPECIES, withdrawals,
   type AnimalEvent, type AnimalEventKind, type AnimalGroup, type ScheduledStep, type SpeciesId,
 } from '../lib/livestock';
+import { soldByHead } from '../lib/lastPrice';
 import { newId, qtyText } from '../lib/stock';
 import { useHub } from '../lib/hub';
 import { useNav } from '../lib/nav';
@@ -71,6 +72,7 @@ export function Animals({ farms, insights, agenda, done, toggleDone, openGroup, 
 
 function GroupList({ onOpen, onAdd }: { onOpen: (id: string) => void; onAdd: () => void }) {
   const hub = useHub();
+  const nav = useNav();
   const today = localToday();
   const open = hub.groups.filter((g) => !g.closed);
   const closed = hub.groups.filter((g) => g.closed);
@@ -81,9 +83,14 @@ function GroupList({ onOpen, onAdd }: { onOpen: (id: string) => void; onAdd: () 
           <h1 className="text-title leading-tight">Animals</h1>
           <p className="mt-1 max-w-prose text-ink-2">Each flock, herd or pond with its count, health work, eggs, feed and money.</p>
         </div>
-        <button type="button" className="btn btn-primary press" onClick={onAdd}>
-          <Plus className="h-4 w-4" aria-hidden /> Add animals
-        </button>
+        <div className="flex flex-wrap gap-2">
+          <button type="button" className="btn btn-primary press" onClick={onAdd}>
+            <Plus className="h-4 w-4" aria-hidden /> Add animals
+          </button>
+          <button type="button" className="btn btn-secondary press" onClick={() => nav.go('lastprice')}>
+            Last price <ArrowRight className="nudge h-4 w-4" aria-hidden />
+          </button>
+        </div>
       </header>
 
       {!open.length && (
@@ -442,6 +449,11 @@ function GroupDetail({ group, farms, insights, onBack, onEdit }: { group: Animal
           <div><dt className="stat-label">So far</dt><dd className={`num whitespace-nowrap text-lead font-medium sm:text-figure ${m.net < 0 ? 'text-danger' : 'text-leaf'}`}>{m.net < 0 ? '−' : '+'}{naira(Math.abs(m.net), true)}</dd></div>
         </dl>
         <CoverPrices group={group} events={events} today={today} />
+        {soldByHead(group) && !group.closed && n > 0 && (
+          <button type="button" className="btn btn-secondary press" onClick={() => nav.go('lastprice', { groupId: group.id })}>
+            Check a buyer's offer <ArrowRight className="nudge h-4 w-4" aria-hidden />
+          </button>
+        )}
       </section>
 
       <section aria-labelledby="history-h" className="space-y-3">

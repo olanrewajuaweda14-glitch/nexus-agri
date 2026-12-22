@@ -7,9 +7,9 @@ Every screen reads its values from here, through the tokens in `src/index.css`. 
 The farm's almanac, dyed in indigo.
 
 - **Indigo** is Nigeria's oldest dye: the Kofar Mata pits in Kano have dyed cloth for five hundred years, and adire from Abeokuta and Ibadan is resist-dyed in the same blue. In the app it is the colour of every action and of the app's own advice.
-- **Gold** is dry maize and the sun on a harvest morning. It marks *now* and nothing else: today's date, the Record button, the next spray window.
+- **Gold** is dry maize and the sun on a harvest morning. It marks *now* and nothing else: today's date, the Record button, the next spray window, and the price that holds today on Last price.
 - **A serif almanac.** Farm almanacs and extension leaflets are printed books people trust. The app speaks in one serif family, set large where it matters: the day, the job, the amount.
-- **The signature surface is the adire band**: an indigo panel with a resist-dye pattern, holding the day's number in gold. It opens Today and the landing page, and nowhere else.
+- **The signature surface is the adire band**: an indigo panel with a resist-dye pattern, holding the day's number in gold. It opens Today and the landing page, and on Last price it holds the price. Nowhere else.
 - **The decision that comes from the content is the season ruler**: every field shows its crop's stages as one bar, with a marker on today, because "what stage is my crop at" is the question behind every job.
 
 Three things come from the farms and their content rather than from a template: indigo cloth, gold kept for *now*, and the season ruler. None of them has been tried with farmers yet.
@@ -33,7 +33,7 @@ Two brand tokens (`indigo`, `gold`), status tokens, two data colours, neutrals. 
 | `indigo-tint` | `#E8EAF6` | Selected backgrounds, the current section's pill | indigo on it 8.4:1 |
 | `on-indigo-2` | `#B9BFE3` | Second-line text on `indigo-deep` | 8.8:1 on indigo-deep |
 | `adire` | `#212A62` | The pattern lines in the band (decorative) | |
-| `gold` | `#F0B429` | Brand 2: *now* (today's date, the Record button, the next spray window) | on indigo-deep 8.5:1; ink on it 9.7:1; never text on paper (1.9:1) |
+| `gold` | `#F0B429` | Brand 2: *now* (today's date, the Record button, the next spray window, today's last price) | on indigo-deep 8.5:1; ink on it 9.7:1; never text on paper (1.9:1) |
 | `leaf` | `#1E7A46` | Done, good, success; crops in charts and the ruler | 5.4:1 on paper |
 | `leaf-tint` | `#E2F1E7` | Done and success fills | leaf on it 4.6:1 |
 | `warning` | `#8F5400` | Due soon, running low | 6.1:1 on paper |
@@ -142,7 +142,7 @@ The icons live in `src/components/icons.tsx`, written by `node scripts/icons.mjs
 
 **Cards.** `paper`, 1px `line` edge, `radius-card`, on the `panel` ground. No nested cards. No icon tile above a heading.
 
-**The adire band (signature).** `indigo-deep`, `radius-sheet`, 12px from the phone's edge. The pattern is drawn in `adire`: rings for the tied circles of oniko cloth, combs and dots for the starch-painted eleko, in a 64px tile, kept to the band. The day's number in `text-numeral`, `gold`; the weekday and month beside it in `on-indigo-2`; the greeting in `text-title`, white; the next spray window behind a gold dot. Used on Today and on the landing page's hero and closing call to action.
+**The adire band (signature).** `indigo-deep`, `radius-sheet`, 12px from the phone's edge. The pattern is drawn in `adire`: rings for the tied circles of oniko cloth, combs and dots for the starch-painted eleko, in a 64px tile, kept to the band. The day's number in `text-numeral`, `gold`; the weekday and month beside it in `on-indigo-2`; the greeting in `text-title`, white; the next spray window behind a gold dot. Used on Today, on the landing page's hero and closing call to action, and on Last price, where the price takes the number's place (`text-display` at seven characters and `text-title` beyond, so it fits a small phone).
 
 **The season ruler (from the content).** One bar per field, 8px tall, split into the crop's stages by their length: stages already passed in `leaf`, the stage now in `leaf` up to today and `line-2` after it, stages to come in `line-2`, 2px gaps between them. Today is a 3px `ink` marker that stands above the bar. The planting date sits under its left end and the start of the harvest window under its right. Used on Today's farm list and at the top of each field's plan.
 
