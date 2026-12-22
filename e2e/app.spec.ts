@@ -79,6 +79,15 @@ test('a new batch can be undone', async ({ page }) => {
   await expect(page.getByLabel('Chicks you bought')).toHaveValue('100');
 });
 
+test('the invitation carries the app and none of the numbers', async ({ page, baseURL }) => {
+  await page.goto('/');
+  await fill(page, { ...NOTEBOOK, 'Price for one bird': '6800' });
+  const href = (await page.getByRole('link', { name: 'Send to another farmer' }).getAttribute('href'))!;
+  const text = new URL(href).searchParams.get('text')!;
+  expect(text).toContain(baseURL!);
+  expect(text.replace(baseURL!, '')).not.toMatch(/\d/);
+});
+
 test('works offline after the first visit, and leaves Nexus Agri records alone', async ({ page, context }) => {
   await page.addInitScript(() => localStorage.setItem('na:farms', '["old"]'));
   await page.goto('/');
@@ -105,6 +114,6 @@ for (const width of [320, 360, 768, 1024]) {
     await expect(band(page)).toContainText('₦99,950');
     const clipped = await page.evaluate(() => [...document.querySelectorAll('.band *')].some((e) => e.getBoundingClientRect().right > e.closest('.band')!.getBoundingClientRect().right));
     expect(clipped).toBe(false);
-    for (const el of await page.locator('button, input').all()) expect((await el.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    for (const el of await page.locator('button, input, a').all()) expect((await el.boundingBox())!.height).toBeGreaterThanOrEqual(44);
   });
 }

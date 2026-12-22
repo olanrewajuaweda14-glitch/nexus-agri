@@ -37,12 +37,13 @@ npm run e2e
 | `src/App.tsx`, `src/components/` | The screen |
 | `src/index.css` | Colours, type and spacing as named tokens |
 | `docs/product.md` | The rules the app follows and what it leaves out |
+| `docs/field-test.md` | The sheet to take to ten farmers |
 | `docs/research.md` | Why this and not the bigger app, with sources and weak points |
 
 ## History
 
 This repository was Nexus Agri, a farm app with five sections. Its last version is commit `5fd3fc8`.
 
-Not yet tried with farmers. The test to run first is at the end of `docs/research.md`.
+Not yet tried with farmers. The test to run first is in `docs/field-test.md`.
 
 Type: Merriweather, trimmed (`public/fonts/OFL.txt`). Icons: Phosphor (MIT).
