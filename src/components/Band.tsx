@@ -5,8 +5,8 @@ const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Frida
 
 /**
  * The adire band: indigo cloth with a resist-dye pattern (see .band in
- * index.css), holding the day's number in gold. Used on Today and on the
- * landing page, nowhere else.
+ * index.css), holding the day's number in gold. Used on Today, on the
+ * landing page and, for the price that holds today, on Last price.
  */
 export function Band({ children, className = '', as: Tag = 'div', ...rest }: { children: ReactNode; className?: string; as?: 'div' | 'header' | 'section'; 'aria-labelledby'?: string }) {
   return (

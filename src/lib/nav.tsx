@@ -3,7 +3,7 @@ import { createContext, useContext } from 'react';
 /**
  * Every page in the app, grouped into five sections:
  * Today (home), Fields (today = the plan, weather, field = soil and water,
- * fieldmoney), Animals, Money (money = overview, savings, owed, statement,
+ * fieldmoney), Animals (animals, lastprice), Money (money = overview, savings, owed, statement,
  * store) and Ask. Record and the design-system page sit outside them.
  *
  * "tasks", "alerts" and "health" were pages of their own; they now live inside
@@ -17,6 +17,7 @@ export type Tab =
   | 'field'
   | 'fieldmoney'
   | 'animals'
+  | 'lastprice'
   | 'money'
   | 'savings'
   | 'owed'
@@ -50,6 +51,7 @@ export const SECTION_OF: Record<Tab, SectionId | null> = {
   field: 'fields',
   fieldmoney: 'fields',
   animals: 'animals',
+  lastprice: 'animals',
   health: 'animals',
   money: 'money',
   savings: 'money',
@@ -69,7 +71,7 @@ export interface Intent {
   /** Advisor: question to pre-fill (not sent until the farmer taps Send). */
   ask?: string;
   askMode?: 'ask' | 'photo';
-  /** Animals: open this group. */
+  /** Animals and Last price: open this group. */
   groupId?: string;
   /** Animals: open the form for a new group. */
   addGroup?: boolean;
