@@ -1,6 +1,6 @@
 {
-  "name": "Last Price",
-  "description": "The lowest price that covers your batch of broilers, and whether another week of feed would pay.",
-  "requestFramePermissions": [],
+  "name": "Nexus Agri",
+  "description": "A weekly field plan for Nigerian farms from live weather, soil data and crop growth stage: fertilizer timing, spray windows, water balance and costs.",
+  "requestFramePermissions": ["camera", "geolocation"],
   "majorCapabilities": []
 }
