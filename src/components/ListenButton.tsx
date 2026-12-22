@@ -5,7 +5,7 @@ import { Stop as Square, SpeakerHigh as Volume2 } from './icons';
  * Reads text aloud with the phone's built-in voice (no data used).
  * Prefers a Nigerian English voice when the device has one.
  */
-export function ListenButton({ text, label = 'Listen', compact = false }: { text: string; label?: string; compact?: boolean }) {
+export function ListenButton({ text, label = 'Listen', compact = false, onBand = false }: { text: string; label?: string; compact?: boolean; onBand?: boolean }) {
   const supported = typeof window !== 'undefined' && 'speechSynthesis' in window && 'SpeechSynthesisUtterance' in window;
   const [speaking, setSpeaking] = useState(false);
 
@@ -35,7 +35,7 @@ export function ListenButton({ text, label = 'Listen', compact = false }: { text
   return (
     <button
       type="button"
-      className={compact ? 'inline-flex items-center gap-1.5 rounded-full px-2 py-1 text-label font-medium text-ink-2 hover:bg-panel hover:text-ink' : 'btn btn-secondary press w-full sm:w-auto'}
+      className={onBand ? 'btn btn-sm btn-on-band press' : compact ? 'inline-flex items-center gap-1.5 rounded-full px-2 py-1 text-label font-medium text-ink-2 hover:bg-panel hover:text-ink' : 'btn btn-secondary press w-full sm:w-auto'}
       onClick={toggle}
       aria-pressed={speaking}
     >

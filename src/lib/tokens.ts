@@ -6,18 +6,21 @@
  */
 export const COLOR = {
   paper: '#ffffff',
-  panel: '#f3f5f2',
-  ink: '#15191c',
-  ink2: '#444c53',
-  ink3: '#5f6870',
-  line: '#d8dde1',
-  line2: '#ebeef0',
-  control: '#737c84',
-  field: '#1c6b43',
-  fieldDeep: '#15553a',
-  fieldTint: '#e2f0e7',
-  biro: '#2445a6',
-  biroTint: '#e7ecfa',
+  panel: '#f2f3f6',
+  ink: '#12152b',
+  ink2: '#454a62',
+  ink3: '#5d637a',
+  line: '#d8dbe4',
+  line2: '#e8eaf0',
+  control: '#737891',
+  indigo: '#2b3990',
+  indigoDeep: '#161e4d',
+  indigoTint: '#e8eaf6',
+  onIndigo2: '#b9bfe3',
+  adire: '#212a62',
+  gold: '#f0b429',
+  leaf: '#1e7a46',
+  leafTint: '#e2f1e7',
   warning: '#8f5400',
   warningTint: '#fbefd6',
   danger: '#b42318',
@@ -25,8 +28,6 @@ export const COLOR = {
   water: '#0d6a84',
   waterTint: '#e1f0f4',
   soil: '#835428',
-  ruled: '#c9d6ee',
-  margin: '#e3807a',
 } as const;
 
 /** Plant drawings, recoloured from the brand greens and the soil token. */
@@ -43,7 +44,7 @@ export const PLANT = {
 
 /** Money in and out on charts (design.md, Charts). */
 export const CHART = {
-  in: '#17703f',
+  in: '#1e7a46',
   out: '#c8a55b',
 } as const;
 

@@ -233,7 +233,7 @@ function Chat({ farm, ins, lang, disabled, prefill = '' }: { farm: Farm | null; 
           <p className="text-body text-ink-2">The advisor sees {ins ? "this week's plan, the forecast, your soil, " : ''}your animals' records and the store, and answers from those numbers.</p>
           <div className="flex flex-wrap gap-2">
             {suggestions.map((s) => (
-              <button key={s} type="button" disabled={disabled || busy} onClick={() => send(s)} className="rounded-full border border-line bg-paper px-3 py-1.5 text-left text-label hover:border-field disabled:cursor-not-allowed disabled:text-ink-3 disabled:hover:border-line">
+              <button key={s} type="button" disabled={disabled || busy} onClick={() => send(s)} className="rounded-full border border-line bg-paper px-3 py-1.5 text-left text-label hover:border-indigo disabled:cursor-not-allowed disabled:text-ink-3 disabled:hover:border-line">
                 {s}
               </button>
             ))}
@@ -294,7 +294,7 @@ function Reply({ r }: { r: AskReply }) {
       {r.missing && <p className="rounded-lg bg-panel px-3 py-2 text-label text-ink-2"><span className="stat-label mr-2">Would help to know</span>{r.missing}</p>}
       <div className="flex flex-wrap items-center gap-1.5 border-t border-line-2 pt-3">
         <ListenButton compact text={[r.answer, ...r.steps].join(' ')} />
-        <span className={`stat-label mr-1 ${r.confidence === 'low' ? 'text-danger' : r.confidence === 'medium' ? 'text-warning' : 'text-field'}`}>{r.confidence} confidence</span>
+        <span className={`stat-label mr-1 ${r.confidence === 'low' ? 'text-danger' : r.confidence === 'medium' ? 'text-warning' : 'text-leaf'}`}>{r.confidence} confidence</span>
         {r.basedOn?.slice(0, 4).map((b, i) => <SourceTag key={i}>{b}</SourceTag>)}
       </div>
     </div>
@@ -361,7 +361,7 @@ function Photo({ farm, ins, lang, disabled, onFollowUp }: { farm: Farm; ins: Ins
       <p className="text-body text-ink-2">
         Take a clear, close photo of one affected leaf or plant in daylight. Include a healthy leaf for comparison if you can. The result is a list of likely causes and how to tell them apart in the field — not a lab diagnosis.
       </p>
-      <label className={`card flex cursor-pointer flex-col items-center justify-center gap-2 border-dashed p-6 text-center hover:border-field ${disabled ? 'pointer-events-none bg-panel text-ink-3' : ''}`}>
+      <label className={`card flex cursor-pointer flex-col items-center justify-center gap-2 border-dashed p-6 text-center hover:border-indigo ${disabled ? 'pointer-events-none bg-panel text-ink-3' : ''}`}>
         {img ? (
           <img src={img.url} alt="Selected crop photo" className="max-h-72 rounded-lg object-contain" />
         ) : (

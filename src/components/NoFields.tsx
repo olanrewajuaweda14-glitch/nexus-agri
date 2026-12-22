@@ -4,7 +4,7 @@ import { Plus, Plant as Sprout } from './icons';
 export function NoFields({ onAdd, money = false }: { onAdd: () => void; money?: boolean }) {
   return (
     <div className="card space-y-3 p-6">
-      <Sprout className="h-8 w-8 text-field" aria-hidden />
+      <Sprout className="h-8 w-8 text-leaf" aria-hidden />
       {money ? <h2 className="text-heading">Crop money needs a field</h2> : <h1 className="text-heading">No fields yet</h1>}
       <p className="max-w-prose text-ink-2">
         {money

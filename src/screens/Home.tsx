@@ -9,7 +9,7 @@ import { balance, isLow } from '../lib/stock';
 import { allRecords } from '../lib/records';
 import { farmMoney, periodStart } from '../lib/ledger';
 import { CROPS } from '../lib/crops';
-import { localToday, weekdayLong } from '../lib/dates';
+import { localToday } from '../lib/dates';
 import { naira } from '../lib/format';
 import { isSample, useHub } from '../lib/hub';
 import { useNav } from '../lib/nav';
@@ -21,9 +21,10 @@ import { WeekCard } from '../components/WeekCard';
 import { ListenButton } from '../components/ListenButton';
 import { AlertRow } from './Alerts';
 import { CropGlyph } from '../components/CropGlyph';
+import { Band, DayNumeral } from '../components/Band';
+import { SeasonRuler } from '../components/charts';
 import { SpeciesIcon } from '../components/SpeciesIcon';
 
-const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 
 function greeting(hour: number) {
   return hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening';
@@ -69,18 +70,19 @@ export function Home({ farms, insights, agenda, alerts, hiddenAlerts, done, togg
 
   return (
     <div className="space-y-10">
-      <header>
-        <h1 className="text-title">
+      <Band as="header" className="-mx-1 px-5 pb-5 pt-5 sm:mx-0 sm:px-7 sm:pb-6 sm:pt-6">
+        <DayNumeral date={today} place={place} />
+        <h1 className="mt-5 text-title text-paper">
           {greeting(new Date().getHours())}{firstName ? `, ${firstName}` : ''}
         </h1>
-        <p className="mt-1 text-lead text-ink-2">
-          {weekdayLong(today)} {Number(today.slice(8, 10))} {MONTHS[Number(today.slice(5, 7)) - 1]}{place ? `, ${place}` : ''}
-        </p>
         {main && <WeatherLine ins={main} fieldName={farms.length > 1 ? farms[0].name : null} />}
-        <div className="mt-3">
-          <ListenButton compact label="Listen to today" text={spokenDay({ firstName, main, now, pressing })} />
+        <div className="mt-5 flex flex-wrap gap-2">
+          <button type="button" className="btn btn-gold press" onClick={() => nav.record()}>
+            <Plus className="h-5 w-5" aria-hidden /> Record
+          </button>
+          <ListenButton onBand label="Listen to today" text={spokenDay({ firstName, main, now, pressing })} />
         </div>
-      </header>
+      </Band>
 
       {(alerts.length > 0 || hiddenAlerts > 0) && (
         <section id="attention" aria-labelledby="attention-h" className="scroll-mt-20 space-y-3">
@@ -156,7 +158,7 @@ export function Home({ farms, insights, agenda, alerts, hiddenAlerts, done, togg
                     <span className="block text-ink-2 line-through decoration-ink-3">{t.title}</span>
                     <span className="text-label text-ink-2">Done {shortDate(t.doneOn!)}</span>
                   </span>
-                  <button type="button" onClick={() => hub.untickTask(t.id)} className="inline-flex items-center gap-1 text-label font-medium text-field">
+                  <button type="button" onClick={() => hub.untickTask(t.id)} className="inline-flex items-center gap-1 text-label font-medium text-indigo">
                     <ArrowCounterClockwise className="h-4 w-4" aria-hidden /> Not done
                   </button>
                 </li>
@@ -218,19 +220,24 @@ function WeatherLine({ ins, fieldName }: { ins: Insights; fieldName: string | nu
   const rain = w.daily.precip[i] ?? 0;
   const spray = ins.derived.spray?.next;
   return (
-    <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 rounded-card bg-panel px-4 py-3 text-body">
-      {fieldName && <span className="w-full text-label text-ink-2">Weather at {fieldName}</span>}
-      <span className="inline-flex items-center gap-1.5">
-        <Thermometer className="h-5 w-5 text-danger" aria-hidden />
-        <b className="num">{hi != null ? Math.round(hi) : '–'}°</b>
-        <span className="num text-ink-2">/ {lo != null ? Math.round(lo) : '–'}°</span>
-      </span>
-      <span className="inline-flex items-center gap-1.5">
-        <CloudRain className="h-5 w-5 text-water" aria-hidden />
-        <b className="num">{prob}%</b>
-        <span className="text-ink-2">chance of rain{rain >= 1 ? `, about ${Math.round(rain)} mm` : ''}</span>
-      </span>
-      <span className="text-ink-2">{spray ? <>Next spray window: <b className="text-ink">{formatWindow(spray, ins.today)}</b></> : 'No safe spray window in the next 3 days'}</span>
+    <div className="mt-3 space-y-2 text-on-indigo-2">
+      <p className="flex flex-wrap items-center gap-x-5 gap-y-1">
+        {fieldName && <span className="w-full text-label">Weather at {fieldName}</span>}
+        <span className="inline-flex items-center gap-1.5">
+          <Thermometer className="h-5 w-5" aria-hidden />
+          <b className="num font-medium text-paper">{hi != null ? Math.round(hi) : '–'}°</b>
+          <span className="num">/ {lo != null ? Math.round(lo) : '–'}°</span>
+        </span>
+        <span className="inline-flex items-center gap-1.5">
+          <CloudRain className="h-5 w-5" aria-hidden />
+          <b className="num font-medium text-paper">{prob}%</b>
+          <span>chance of rain{rain >= 1 ? `, about ${Math.round(rain)} mm` : ''}</span>
+        </span>
+      </p>
+      <p className="flex items-start gap-2">
+        <span className={`mt-[0.6875rem] h-2 w-2 shrink-0 rounded-full ${spray ? 'bg-gold' : 'bg-on-indigo-2'}`} aria-hidden />
+        {spray ? <span>Next spray window: <b className="font-medium text-paper">{formatWindow(spray, ins.today)}</b></span> : 'No safe spray window in the next 3 days'}
+      </p>
     </div>
   );
 }
@@ -239,7 +246,7 @@ function Row({ onClick, icon, title, sub, aside, tone }: { onClick: () => void; 
   return (
     <li>
       <button type="button" onClick={onClick} className="flex w-full items-center gap-3 px-4 py-3 text-left hover:bg-panel">
-        <span className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-full bg-field-tint text-field">{icon}</span>
+        <span className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-full bg-indigo-tint text-indigo">{icon}</span>
         <span className="min-w-0 flex-1">
           <span className="block truncate font-medium">{title}</span>
           <span className="block truncate text-label text-ink-2">{sub}</span>
@@ -262,15 +269,20 @@ function FieldRows({ farms, insights }: { farms: Farm[]; insights: Record<string
         const next = ins.derived.openPlan.find((a) => a.checkable);
         const status = st.status === 'not-planted' ? `planting in ${-st.dap} days` : st.status === 'mature' ? 'mature, ready to harvest' : `day ${st.dap}, ${st.name.toLowerCase()}`;
         return (
-          <Row
-            key={f.id}
-            onClick={() => nav.openField(f.id, 'today')}
-            icon={<CropGlyph crop={ins.crop} dap={Math.max(st.dap, 0)} size={40} />}
-            title={f.name}
-            sub={`${CROPS[f.crop].name}, ${status}`}
-            aside={next ? next.title : undefined}
-            tone={next?.priority === 'now' ? 'danger' : undefined}
-          />
+          <li key={f.id} className="relative hover:bg-panel">
+            {/* The whole row opens the field; the ruler under it is part of the same tap. */}
+            <button type="button" onClick={() => nav.openField(f.id, 'today')} className="flex w-full items-center gap-3 px-4 pt-3 text-left after:absolute after:inset-0 after:content-['']">
+              <span className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-full bg-indigo-tint text-indigo">
+                <CropGlyph crop={ins.crop} dap={Math.max(st.dap, 0)} size={40} />
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block truncate font-medium">{f.name}</span>
+                <span className="block truncate text-label text-ink-2">{CROPS[f.crop].name}, {status}</span>
+              </span>
+              {next && <span className={`max-w-[45%] shrink-0 text-right text-label font-medium ${next.priority === 'now' ? 'text-danger' : 'text-ink-2'}`}>{next.title}</span>}
+            </button>
+            <SeasonRuler crop={ins.crop} dap={st.dap} planted={f.plantingDate} className="px-4 pb-3 pl-[4.5rem] pt-2" />
+          </li>
         );
       })}
     </ul>

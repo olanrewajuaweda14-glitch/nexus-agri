@@ -93,7 +93,7 @@ export function PlanTranslation({ farm, text, open }: { farm: Farm; text: PlanTe
     <section className="card overflow-hidden" aria-label="This week's plan in your language">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2.5 p-3">
         <span className="flex min-w-0 items-center gap-3">
-          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-field-tint text-field">
+          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-indigo-tint text-indigo">
             <Languages className="h-4 w-4" aria-hidden />
           </span>
           <span id={`tr-label-${farm.id}`} className="text-label font-medium">Read this plan in your language</span>

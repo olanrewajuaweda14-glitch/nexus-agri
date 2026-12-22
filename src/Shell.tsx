@@ -272,13 +272,13 @@ export function Shell(p: ShellProps) {
 
   return (
     <NavContext.Provider value={nav}>
-      <div className="min-h-dvh bg-paper">
+      <div className="min-h-dvh bg-panel">
         {/* Computer: a floating sidebar with the five sections, Record at the top, the farm and settings at the foot. */}
-        <aside className="fixed inset-y-3 left-3 z-30 hidden w-64 flex-col overflow-y-auto rounded-sheet bg-panel px-3 pb-3 pt-5 lg:flex" aria-label="Sidebar" inert={drawer}>
-          <button type="button" onClick={() => go('home')} className="mx-1 w-fit rounded-full px-2 py-1 text-left hover:bg-paper" aria-label="Nexus Agri, Today">
-            <Logo />
+        <aside className="fixed inset-y-3 left-3 z-30 hidden w-64 flex-col overflow-y-auto rounded-sheet bg-indigo-deep px-3 pb-3 pt-5 text-paper lg:flex" aria-label="Sidebar" inert={drawer}>
+          <button type="button" onClick={() => go('home')} className="mx-1 w-fit rounded-full px-2 py-1 text-left hover:bg-adire" aria-label="Nexus Agri, Today">
+            <Logo tone="paper" />
           </button>
-          <button type="button" onClick={() => nav.record()} className="btn btn-primary press mx-1 mt-5">
+          <button type="button" onClick={() => nav.record()} className="btn btn-gold press mx-1 mt-5">
             <Plus className="h-5 w-5" aria-hidden /> Record
           </button>
           <nav aria-label="Main" className="mt-4 flex-1">
@@ -290,14 +290,14 @@ export function Shell(p: ShellProps) {
         {/* While the phone menu is open, everything behind it is out of reach. */}
         <div className="lg:pl-[17.5rem]" inert={drawer}>
           {/* Phone: the page's name, Ask and the alerts. */}
-          <header className="app-header sticky top-0 z-30 border-b border-line-2 bg-paper pt-[env(safe-area-inset-top)] lg:hidden">
+          <header className="app-header sticky top-0 z-30 border-b border-line bg-panel pt-[env(safe-area-inset-top)] lg:hidden">
             <div className="mx-auto flex h-14 max-w-3xl items-center gap-1 px-2">
-              <button type="button" onClick={() => setDrawer(true)} aria-expanded={drawer} className="rounded-full p-2.5 hover:bg-panel" aria-label="Open menu">
+              <button type="button" onClick={() => setDrawer(true)} aria-expanded={drawer} className="rounded-full p-2.5 hover:bg-line-2" aria-label="Open menu">
                 <List className="h-5 w-5" aria-hidden />
               </button>
-              <p className="min-w-0 flex-1 truncate text-lead font-medium">{tab === 'home' ? hub.profile.farmName ?? 'Nexus Agri' : titleOf(tab)}</p>
+              <p className="min-w-0 flex-1 truncate font-display text-lead">{tab === 'home' ? hub.profile.farmName ?? 'Nexus Agri' : titleOf(tab)}</p>
               {!online && <WifiSlash className="h-5 w-5 text-warning" aria-label="Offline" />}
-              <button type="button" onClick={() => go('ask')} className={`rounded-full p-2.5 ${tab === 'ask' ? 'bg-field-tint text-field' : 'hover:bg-panel'}`} aria-label="Ask about your farm">
+              <button type="button" onClick={() => go('ask')} className={`rounded-full p-2.5 ${tab === 'ask' ? 'bg-indigo-tint text-indigo' : 'hover:bg-line-2'}`} aria-label="Ask about your farm">
                 <ChatCircle className="h-5 w-5" aria-hidden />
               </button>
               <BellButton count={badge} onClick={() => go('alerts')} />
@@ -325,8 +325,8 @@ export function Shell(p: ShellProps) {
               if (id === 'record') {
                 return (
                   <li key={id} className="flex-1">
-                    <button type="button" onClick={() => nav.record()} aria-current={tab === 'record' ? 'page' : undefined} className="flex w-full flex-col items-center gap-1 pb-2 pt-1.5 text-caption font-medium text-ink">
-                      <span className="press flex h-10 w-14 items-center justify-center rounded-full bg-field text-paper">
+                    <button type="button" onClick={() => nav.record()} aria-current={tab === 'record' ? 'page' : undefined} className="group flex w-full flex-col items-center gap-1 pb-2 text-caption font-medium text-ink">
+                      <span className="-mt-[14px] mb-2 flex h-[52px] w-[52px] items-center justify-center rounded-full bg-gold text-indigo-deep shadow-float ring-4 ring-paper transition-transform duration-150 ease-[var(--ease-out)] group-active:scale-[0.94]">
                         <Plus className="h-6 w-6" aria-hidden />
                       </span>
                       Record
@@ -346,7 +346,7 @@ export function Shell(p: ShellProps) {
                     aria-label={n > 0 ? `${s.label}: ${n} need attention` : s.label}
                     className="relative flex w-full flex-col items-center gap-1 pb-2 pt-1.5 text-caption font-medium"
                   >
-                    <span className={`flex h-10 w-14 items-center justify-center rounded-full transition-colors duration-150 ${on ? 'bg-field-tint text-field' : 'text-ink-2'}`}>
+                    <span className={`flex h-10 w-14 items-center justify-center rounded-full transition-colors duration-150 ${on ? 'bg-indigo-tint text-indigo' : 'text-ink-2'}`}>
                       <s.Icon className="h-6 w-6" weight={on ? 'fill' : 'regular'} aria-hidden />
                     </span>
                     <span className={on ? 'text-ink' : 'text-ink-2'}>{s.label}</span>
@@ -360,7 +360,7 @@ export function Shell(p: ShellProps) {
 
         {toast && (
           <div role="status" className="motion-toast fixed inset-x-3 bottom-24 z-40 mx-auto flex max-w-md items-center gap-3 rounded-card bg-ink px-4 py-3 text-paper shadow-float lg:bottom-6 lg:left-[17.5rem]">
-            <Check className="h-5 w-5 shrink-0 text-field-tint" aria-hidden />
+            <Check className="h-5 w-5 shrink-0 text-gold" aria-hidden />
             <span className="min-w-0 flex-1">{toast.text}</span>
             <button
               type="button"
@@ -377,7 +377,7 @@ export function Shell(p: ShellProps) {
 
         {drawer && (
           <Drawer onClose={() => setDrawer(false)}>
-            <button type="button" onClick={() => nav.record()} className="btn btn-primary press w-full">
+            <button type="button" onClick={() => nav.record()} className="btn btn-gold press w-full">
               <Plus className="h-5 w-5" aria-hidden /> Record
             </button>
             <nav aria-label="Menu sections" className="mt-4">
@@ -406,9 +406,9 @@ function NavList({ section, counts, go }: { section: SectionId | null; counts: P
               onClick={() => go(tab)}
               aria-current={on ? 'page' : undefined}
               aria-label={n > 0 ? `${label}: ${n} need attention` : undefined}
-              className={`flex h-12 w-full items-center gap-3 rounded-full px-4 text-left font-medium transition-colors duration-150 ${on ? 'bg-paper text-ink ring-1 ring-line' : 'text-ink-2 hover:bg-paper hover:text-ink'}`}
+              className={`flex h-12 w-full items-center gap-3 rounded-full px-4 text-left font-medium transition-colors duration-150 ${on ? 'bg-indigo text-paper' : 'text-on-indigo-2 hover:bg-adire hover:text-paper'}`}
             >
-              <Icon className={`h-5 w-5 shrink-0 ${on ? 'text-field' : ''}`} weight={on ? 'fill' : 'regular'} aria-hidden />
+              <Icon className="h-5 w-5 shrink-0" weight={on ? 'fill' : 'regular'} aria-hidden />
               <span className="flex-1">{label}</span>
               {n > 0 && (
                 <span className="num min-w-6 rounded-full bg-danger-tint px-1.5 text-center text-caption leading-6 text-danger" aria-hidden>
@@ -425,10 +425,10 @@ function NavList({ section, counts, go }: { section: SectionId | null; counts: P
 
 function BellButton({ count, onClick }: { count: number; onClick: () => void }) {
   return (
-    <button type="button" onClick={onClick} className="relative rounded-full p-2.5 hover:bg-panel" aria-label={count ? `Alerts: ${count} need attention` : 'Alerts'}>
+    <button type="button" onClick={onClick} className="relative rounded-full p-2.5 hover:bg-line-2" aria-label={count ? `Alerts: ${count} need attention` : 'Alerts'}>
       <Bell className="h-5 w-5" aria-hidden />
       {count > 0 && (
-        <span className="num absolute -right-0.5 -top-0.5 min-w-5 rounded-full bg-danger px-1 text-center text-caption font-medium leading-5 text-paper ring-2 ring-paper" aria-hidden>
+        <span className="num absolute -right-0.5 -top-0.5 min-w-5 rounded-full bg-danger px-1 text-center text-caption font-medium leading-5 text-paper ring-2 ring-panel" aria-hidden>
           {count > 9 ? '9+' : count}
         </span>
       )}
@@ -438,7 +438,7 @@ function BellButton({ count, onClick }: { count: number; onClick: () => void }) 
 
 /** The farm card and the settings, at the foot of the sidebar and the phone menu. */
 function Settings({ place, onAdd, onBackup, onDesign, active }: { place: string | null; onAdd: () => void; onBackup: () => void; onDesign: () => void; active: boolean }) {
-  const link = 'flex h-10 w-full items-center gap-3 rounded-full px-4 text-left text-label font-medium text-ink-2 hover:bg-paper hover:text-ink';
+  const link = 'flex h-10 w-full items-center gap-3 rounded-full px-4 text-left text-label font-medium text-on-indigo-2 hover:bg-adire hover:text-paper';
   return (
     <div className="space-y-3">
       <FarmCard place={place} />
@@ -446,7 +446,7 @@ function Settings({ place, onAdd, onBackup, onDesign, active }: { place: string 
         <li><button type="button" className={link} onClick={onAdd}><Plus className="h-4 w-4" aria-hidden /> Add a field</button></li>
         <li><button type="button" className={link} onClick={onBackup}><HardDrives className="h-4 w-4" aria-hidden /> Back up or move phones</button></li>
         <li>
-          <button type="button" className={`${link} ${active ? 'bg-paper text-ink ring-1 ring-line' : ''}`} onClick={onDesign} aria-current={active ? 'page' : undefined}>
+          <button type="button" className={`${link} ${active ? 'bg-indigo text-paper' : ''}`} onClick={onDesign} aria-current={active ? 'page' : undefined}>
             <Swatches className="h-4 w-4" aria-hidden /> How it looks
           </button>
         </li>
@@ -463,7 +463,7 @@ function FarmCard({ place }: { place: string | null }) {
   if (editing) {
     return (
       <form
-        className="space-y-3 rounded-card bg-paper p-4 ring-1 ring-line"
+        className="space-y-3 rounded-card bg-paper p-4 text-ink"
         onSubmit={(e) => {
           e.preventDefault();
           setProfile(draft);
@@ -487,18 +487,18 @@ function FarmCard({ place }: { place: string | null }) {
     );
   }
   return (
-    <div className="rounded-card bg-paper p-4 ring-1 ring-line">
-      <p className="text-caption text-ink-2">Farm</p>
-      <p className="mt-0.5 font-medium leading-snug">{profile.farmName ?? 'Name your farm'}</p>
-      {profile.farmerName && <p className="text-label text-ink-2">{profile.farmerName}</p>}
-      {place && <p className="mt-0.5 text-caption text-ink-2">{place}{groups.length ? `, ${groups.length} animal group${groups.length === 1 ? '' : 's'}` : ''}</p>}
+    <div className="rounded-card bg-indigo p-4">
+      <p className="text-caption text-on-indigo-2">Farm</p>
+      <p className="mt-0.5 font-display text-lead leading-snug text-paper">{profile.farmName ?? 'Name your farm'}</p>
+      {profile.farmerName && <p className="text-label text-on-indigo-2">{profile.farmerName}</p>}
+      {place && <p className="mt-0.5 text-caption text-on-indigo-2">{place}{groups.length ? `, ${groups.length} animal group${groups.length === 1 ? '' : 's'}` : ''}</p>}
       <button
         type="button"
         onClick={() => {
           setDraft(profile);
           setEditing(true);
         }}
-        className="mt-2 inline-flex items-center gap-1.5 text-label font-medium text-field hover:underline"
+        className="mt-2 inline-flex items-center gap-1.5 text-label font-medium text-paper underline-offset-2 hover:underline"
       >
         <PencilSimple className="h-3.5 w-3.5" aria-hidden /> {profile.farmName ? 'Edit farm details' : 'Add farm details'}
       </button>
@@ -522,10 +522,10 @@ function Drawer({ onClose, children }: { onClose: () => void; children: ReactNod
   return (
     <div className="fixed inset-0 z-50 lg:hidden" role="dialog" aria-modal="true" aria-label="Menu">
       <div className="scrim motion-scrim absolute inset-0" onClick={onClose} aria-hidden />
-      <div className="motion-drawer absolute inset-y-2 left-2 flex w-[min(320px,86vw)] flex-col overflow-y-auto rounded-sheet bg-panel px-3 pb-[calc(env(safe-area-inset-bottom)+0.75rem)] pt-[calc(env(safe-area-inset-top)+0.75rem)] shadow-float">
+      <div className="motion-drawer absolute inset-y-2 left-2 flex w-[min(320px,86vw)] flex-col overflow-y-auto rounded-sheet bg-indigo-deep px-3 pb-[calc(env(safe-area-inset-bottom)+0.75rem)] pt-[calc(env(safe-area-inset-top)+0.75rem)] text-paper shadow-float">
         <div className="mb-4 flex items-center justify-between px-2">
-          <Logo />
-          <button ref={close} type="button" onClick={onClose} className="rounded-full p-2 hover:bg-paper" aria-label="Close menu">
+          <Logo tone="paper" />
+          <button ref={close} type="button" onClick={onClose} className="rounded-full p-2 hover:bg-adire" aria-label="Close menu">
             <X className="h-5 w-5" aria-hidden />
           </button>
         </div>
@@ -546,7 +546,7 @@ const MONEY_OPTIONS = (owed: number): { value: Tab; label: string; count?: numbe
 /** The tabs of a section, under the phone's top bar and at the top of the page on a computer. */
 function SectionTabs({ label, tab, go, options }: { label: string; tab: Tab; go: (t: Tab) => void; options: { value: Tab; label: string; count?: number }[] }) {
   return (
-    <div className="sticky top-14 z-20 border-b border-line bg-paper lg:top-0">
+    <div className="sticky top-14 z-20 border-b border-line bg-panel lg:top-0">
       <div className="mx-auto max-w-4xl px-4 sm:px-6">
         <Tabs label={label} value={tab} onChange={(t) => go(t)} options={options} />
       </div>
@@ -567,16 +567,16 @@ function FieldBar({ farms, field, ins, tab, go, onSwitch, onAdd, onEdit, onBacku
 }) {
   const loading = ins.weather.status === 'loading';
   return (
-    <div className="sticky top-14 z-20 border-b border-line bg-paper lg:top-0">
+    <div className="sticky top-14 z-20 border-b border-line bg-panel lg:top-0">
       <div className="mx-auto max-w-3xl px-4 sm:px-6">
         <div className="flex items-center gap-1 pt-2">
           <FieldSwitcher field={field} farms={farms} onSwitch={onSwitch} onAdd={onAdd} onBackup={onBackup} />
-          <button type="button" onClick={onEdit} className="rounded-full p-2 text-ink-2 hover:bg-panel hover:text-ink" aria-label={`Edit ${field.name}`}>
+          <button type="button" onClick={onEdit} className="rounded-full p-2 text-ink-2 hover:bg-line-2 hover:text-ink" aria-label={`Edit ${field.name}`}>
             <PencilSimple className="h-4 w-4" aria-hidden />
           </button>
           <div className="ml-auto flex items-center gap-1 text-caption text-ink-2">
             <span className="hidden sm:inline">{ins.weather.savedAt ? `Updated ${ago(ins.weather.savedAt)}` : ''}</span>
-            <button type="button" onClick={ins.refresh} disabled={loading} className="rounded-full p-2 hover:bg-panel hover:text-ink" aria-label="Refresh data">
+            <button type="button" onClick={ins.refresh} disabled={loading} className="rounded-full p-2 hover:bg-line-2 hover:text-ink" aria-label="Refresh data">
               <ArrowsClockwise className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} aria-hidden />
             </button>
           </div>
@@ -597,7 +597,7 @@ function FieldSwitcher({ field, farms, onSwitch, onAdd, onBackup }: { field: Far
   }, [open]);
   return (
     <div className="relative min-w-0">
-      <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-haspopup="listbox" className="flex min-w-0 items-center gap-1.5 rounded-field px-2 py-1 text-left hover:bg-panel">
+      <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-haspopup="listbox" className="flex min-w-0 items-center gap-1.5 rounded-field px-2 py-1 text-left hover:bg-line-2">
         <span className="min-w-0">
           <span className="block truncate font-medium leading-tight">{field.name}</span>
           <span className="block truncate text-caption text-ink-2">{CROPS[field.crop].name}, {field.sizeHa} ha{field.placeName ? `, ${field.placeName}` : ''}</span>
@@ -628,7 +628,7 @@ function FieldSwitcher({ field, farms, onSwitch, onAdd, onBackup }: { field: Far
               ))}
             </ul>
             <div className="mt-1 border-t border-line-2 pt-1">
-              <button type="button" onClick={() => { setOpen(false); onAdd(); }} className="flex w-full items-center gap-2 rounded-field px-3 py-2 text-left font-medium text-field hover:bg-panel">
+              <button type="button" onClick={() => { setOpen(false); onAdd(); }} className="flex w-full items-center gap-2 rounded-field px-3 py-2 text-left font-medium text-indigo hover:bg-panel">
                 <Plus className="h-4 w-4" aria-hidden /> Add a field
               </button>
               <button type="button" onClick={() => { setOpen(false); onBackup(); }} className="flex w-full items-center gap-2 rounded-field px-3 py-2 text-left font-medium text-ink-2 hover:bg-panel hover:text-ink">

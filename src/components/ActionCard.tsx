@@ -8,6 +8,10 @@ import { addDays, localToday, relativeDay } from '../lib/dates';
 import { NumberInput } from './ui';
 import { Bug, CaretDown as ChevronDown, CloudRain, Drop as Droplets, Leaf, Shovel, Plant as Sprout, SprayBottle as SprayCan, Thermometer, Tractor, Grains as Wheat } from './icons';
 import type { ActionKind, PlanAction } from '../lib/types';
+import type { CropDef } from '../lib/crops';
+import { scoutWhat } from '../lib/scout';
+import { ScoutTally } from './ScoutTally';
+import { ListChecks } from './icons';
 import { SourceTag } from './ui';
 
 const ICON: Record<ActionKind, typeof Leaf> = {
@@ -54,7 +58,7 @@ const LOG: Partial<Record<ActionKind, { ask: string; category?: string; harvest?
   harvest: { ask: 'How many 100 kg bags did you harvest?', harvest: true },
 };
 
-export function ActionCard({ action, done, onToggle, defaultOpen = false, farm, offsetSec = 3600 }: { action: PlanAction; done: boolean; onToggle?: () => void; defaultOpen?: boolean; farm?: Farm; offsetSec?: number }) {
+export function ActionCard({ action, done, onToggle, defaultOpen = false, farm, crop, offsetSec = 3600 }: { action: PlanAction; done: boolean; onToggle?: () => void; defaultOpen?: boolean; farm?: Farm; crop?: CropDef; offsetSec?: number }) {
   const [open, setOpen] = useState(defaultOpen);
   const nav = useNav();
   const step = nextStep(action);
@@ -84,6 +88,10 @@ export function ActionCard({ action, done, onToggle, defaultOpen = false, farm, 
     setAmount(0);
   };
   const Icon = ICON[action.kind];
+  // Repeating jobs carry their week in the id (faw@4); the count belongs to the job itself.
+  const taskId = action.id.split('@')[0];
+  const countable = action.kind === 'scout' && !!farm && !!crop && !!scoutWhat(crop.id, taskId);
+  const [counting, setCounting] = useState(false);
 
   return (
     <article ref={card} className={`card press lift relative overflow-hidden transition-colors duration-200 ${done && logging !== 'ask' ? 'bg-panel' : ''}`}>
@@ -111,7 +119,7 @@ export function ActionCard({ action, done, onToggle, defaultOpen = false, farm, 
             onClick={toggle}
             aria-pressed={done}
             aria-label={done ? `Mark "${action.title}" as not done` : `Mark "${action.title}" as done`}
-            className={`relative mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-full border-2 transition-colors duration-200 ${done ? 'border-field bg-field text-paper' : 'border-control text-transparent hover:border-field'}`}
+            className={`relative mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-full border-2 transition-colors duration-200 ${done ? 'border-leaf bg-leaf text-paper' : 'border-control text-transparent hover:border-leaf'}`}
           >
             <svg viewBox="0 0 24 24" className="relative h-5 w-5" aria-hidden>
               <path
@@ -132,7 +140,7 @@ export function ActionCard({ action, done, onToggle, defaultOpen = false, farm, 
       </div>
       {done && logging === 'ask' && log && (
         <form
-          className="flex flex-wrap items-center gap-2 border-t border-line-2 bg-field-tint py-3 pl-[68px] pr-4 text-label"
+          className="flex flex-wrap items-center gap-2 border-t border-line-2 bg-leaf-tint py-3 pl-[68px] pr-4 text-label"
           onSubmit={(e) => { e.preventDefault(); saveLog(); }}
           aria-label={`Record ${action.title}`}
         >
@@ -147,9 +155,9 @@ export function ActionCard({ action, done, onToggle, defaultOpen = false, farm, 
         </form>
       )}
       {done && logging === 'saved' && (
-        <p className="flex flex-wrap items-center gap-2 border-t border-line-2 bg-field-tint py-2.5 pl-[68px] pr-4 text-label" role="status">
+        <p className="flex flex-wrap items-center gap-2 border-t border-line-2 bg-leaf-tint py-2.5 pl-[68px] pr-4 text-label" role="status">
           Saved to your record book.
-          <button type="button" className="font-medium text-field underline-offset-2 hover:underline" onClick={() => nav.go('money', { money: 'records' })}>Open it</button>
+          <button type="button" className="font-medium text-indigo underline-offset-2 hover:underline" onClick={() => nav.go('money', { money: 'records' })}>Open it</button>
         </p>
       )}
       <div className="expand" data-open={open}>
@@ -174,6 +182,11 @@ export function ActionCard({ action, done, onToggle, defaultOpen = false, farm, 
                   {step.label} <ArrowRight className="h-4 w-4" aria-hidden />
                 </button>
               )}
+              {countable && (
+                <button type="button" className="btn btn-primary press px-3 py-1.5 text-label" aria-expanded={counting} onClick={() => setCounting((c) => !c)}>
+                  <ListChecks className="h-4 w-4" aria-hidden /> {counting ? 'Hide the count' : 'Count what you find'}
+                </button>
+              )}
               {action.kind === 'spray' && farm && (
                 <button type="button" className="btn btn-secondary press px-3 py-1.5 text-label" onClick={() => nav.record('spray')}>
                   <SprayCan className="h-4 w-4" aria-hidden /> Record the spray
@@ -181,7 +194,7 @@ export function ActionCard({ action, done, onToggle, defaultOpen = false, farm, 
               )}
               <button
                 type="button"
-                className="btn press px-3 py-1.5 text-label text-field hover:bg-field-tint"
+                className="btn press px-3 py-1.5 text-label text-indigo hover:bg-indigo-tint"
                 onClick={() => nav.go('ask', { ask: `About "${action.title}" (${action.when}): what exactly should I do on my farm, and what should I watch out for?` })}
               >
                 <MessageCircle className="h-4 w-4" aria-hidden /> Ask about this
@@ -197,6 +210,9 @@ export function ActionCard({ action, done, onToggle, defaultOpen = false, farm, 
                 </a>
               )}
             </div>
+            {countable && counting && farm && crop && (
+              <ScoutTally farm={farm} crop={crop} taskId={taskId} />
+            )}
             <div className="flex flex-wrap gap-1.5">
               {action.sources.map((src) => (
                 <SourceTag key={src}>{src}</SourceTag>

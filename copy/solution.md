@@ -6,7 +6,7 @@ Section headline (2 lines):
 
 Cards:
 1. Large. **The week's jobs, with the day and the amount.** Top-dress with urea on Thursday, before the rain: 5¼ bags for your 2 hectares. (Illustration: the maize plant at each stage, from the crop calendar.)
-2. **Write it down in a few taps.** Eggs, losses, money in and out, rain. What you write shows in blue, like your own biro. (Illustration: a ruled record page.)
+2. **Write it down in a few taps.** Eggs, losses, money in and out, rain. Each entry goes in the farm's book under its date. (Illustration: the record book, from the sample farm.)
 3. **Vaccines on time.** Dates come from each flock's age, using the NVRI Vom and Nigerian Newcastle schedules where they apply.
 4. **Which part of the farm pays.** Money in and out for each field and each flock.
 5. **Save for the next season.** A goal, the amount to put aside each week, and a list of who still owes you.

@@ -13,6 +13,7 @@ import { Welcome } from './screens/Welcome';
 import { Backup } from './screens/Backup';
 import { Shell } from './Shell';
 import type { Intent } from './lib/nav';
+import { scoutKey } from './lib/scout';
 
 // The farm form carries Leaflet (~45 KB gzip); load it only when a field is being set up.
 const FarmForm = lazy(() => import('./screens/FarmForm').then((m) => ({ default: m.FarmForm })));
@@ -100,7 +101,7 @@ function FarmApp() {
   };
 
   const forgetField = (id: string) => {
-    [KEYS.chat(id), `na:prices:${id}`, `na:waterlog:${id}`].forEach(remove);
+    [KEYS.chat(id), `na:prices:${id}`, `na:waterlog:${id}`, scoutKey(id)].forEach(remove);
     removeByPrefix(KEYS.budget(`${id}:`), `na:records:${id}:`, `na:store:${id}:`, `na:cache:plan-tr:${id}:`);
     hub.sprays.filter((x) => x.fieldId === id).forEach((x) => hub.deleteSpray(x.id));
     setDone((prev) => {

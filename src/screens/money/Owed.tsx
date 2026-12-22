@@ -118,7 +118,7 @@ function DebtRow({ debt, farms }: { debt: Debt; farms: Farm[] }) {
           </p>
         </div>
         <div className="shrink-0 text-right">
-          <p className="num text-lead ink-biro">{naira(left)}</p>
+          <p className="num text-lead">{naira(left)}</p>
           {paid > 0 && <p className="num text-caption text-ink-2">{naira(paid)} paid of {naira(debt.amount)}</p>}
         </div>
       </div>
@@ -147,8 +147,8 @@ function DebtRow({ debt, farms }: { debt: Debt; farms: Farm[] }) {
           {[...debt.payments].sort((a, b) => b.date.localeCompare(a.date)).map((p) => (
             <li key={p.id} className="ruled-row pr-1">
               <span className="ruled-date">{shortDate(p.date)}</span>
-              <span className="min-w-0 flex-1 truncate ink-biro">{debt.dir === 'owed-to-me' ? 'Paid to you' : 'You paid'}</span>
-              <span className="num shrink-0 ink-biro">{naira(p.amount)}</span>
+              <span className="min-w-0 flex-1 truncate">{debt.dir === 'owed-to-me' ? 'Paid to you' : 'You paid'}</span>
+              <span className="num shrink-0">{naira(p.amount)}</span>
               <button
                 type="button"
                 onClick={() => {

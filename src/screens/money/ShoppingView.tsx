@@ -97,7 +97,7 @@ export function ShoppingView({ farm, ins, onRecord }: { farm: Farm; ins: Insight
                   buying === it.id ? (
                     <BoughtForm it={it} farm={farm} price={prices[it.id] ?? 0} onDone={() => setBuying(null)} />
                   ) : (
-                    <button type="button" className="inline-flex items-center gap-1.5 text-label font-medium text-field hover:underline" onClick={() => setBuying(it.id)}>
+                    <button type="button" className="inline-flex items-center gap-1.5 text-label font-medium text-indigo hover:underline" onClick={() => setBuying(it.id)}>
                       <PackagePlus className="h-4 w-4" aria-hidden /> Bought some? Add it to the store
                     </button>
                   )
@@ -123,7 +123,7 @@ export function ShoppingView({ farm, ins, onRecord }: { farm: Farm; ins: Insight
         <Share2 className="h-4 w-4" aria-hidden /> Send list to your input dealer
       </button>
       {onRecord && (
-        <button type="button" className="ml-1 text-label font-medium text-field underline-offset-2 hover:underline sm:ml-3" onClick={onRecord}>
+        <button type="button" className="ml-1 text-label font-medium text-indigo underline-offset-2 hover:underline sm:ml-3" onClick={onRecord}>
           Bought it? Record what you paid
         </button>
       )}
@@ -147,7 +147,7 @@ function InStore({ it, late }: { it: ShoppingItem; late: boolean }) {
   const unit = storeUnit(it);
   const short = Math.max(0, needUnits(it) - have);
   return (
-    <p className="rounded-lg bg-field-tint px-3 py-2 text-label">
+    <p className="rounded-lg bg-leaf-tint px-3 py-2 text-label">
       In your store: <b>{stockQty(have)} {unitText(unit, have)}</b>
       {!late && (short > 0 ? <>, so buy <b>{stockQty(short)}</b> more.</> : <>, enough for this season.</>)}
     </p>

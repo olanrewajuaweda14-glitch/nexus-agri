@@ -1,7 +1,7 @@
 // Nexus Agri service worker: keeps the app shell available offline.
 // Data offline is handled by the app itself (last good copy in localStorage).
-const CACHE = 'nexus-agri-v5';
-const SHELL = ['/', '/manifest.json', '/icon.svg'];
+const CACHE = 'nexus-agri-v6';
+const SHELL = ['/', '/manifest.json', '/icon.svg', '/fonts/nexus-serif-v1.woff2', '/fonts/nexus-display-v1.woff2'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).catch(() => {}));
@@ -32,9 +32,9 @@ self.addEventListener('fetch', (e) => {
     return;
   }
 
-  // Hashed app assets and fonts: cache first. Map tiles are left to the browser's own
+  // Hashed app assets and the versioned font files: cache first. Map tiles are left to the browser's own
   // HTTP cache — caching every tile here would grow storage without limit.
-  const cacheable = url.origin === location.origin || /fonts\.(googleapis|gstatic)\.com/.test(url.host);
+  const cacheable = url.origin === location.origin;
   if (!cacheable) return;
   e.respondWith(
     caches.match(req).then(

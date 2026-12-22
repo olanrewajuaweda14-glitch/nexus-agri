@@ -70,7 +70,7 @@ export function MarketPrice({ state, cropName, onUse, usedPrice }: { state: Stat
           </div>
           <p className="mt-0.5 text-label text-ink-2">
             {s.market}, {s.admin1}, {s.distanceKm < 5 ? 'near you' : `${s.distanceKm} km away`}, {monthLabel(s.latest.month)}
-            {change != null && <span className={change >= 0 ? 'text-field' : 'text-danger'}>, {change >= 0 ? '+' : ''}{change}% on a year ago</span>}
+            {change != null && <span className={change >= 0 ? 'text-leaf' : 'text-danger'}>, {change >= 0 ? '+' : ''}{change}% on a year ago</span>}
           </p>
         </div>
         {onUse && (

@@ -63,7 +63,7 @@ export function WeekCard({ farms, insights }: { farms: Farm[]; insights: Record<
 
   const stats = [
     r.eggs && { label: 'Eggs', value: r.eggs.total.toLocaleString('en-NG'), note: [r.eggs.rate != null ? `${pct(r.eggs.rate)} laying` : '', eggTrend(r) ?? ''].filter(Boolean).join(', ') },
-    (r.money.in || r.money.out) && { label: r.money.net >= 0 ? 'Money ahead' : 'Money behind', value: naira(Math.abs(r.money.net), true), note: `in ${naira(r.money.in, true)}, out ${naira(r.money.out, true)}`, tone: r.money.net >= 0 ? 'text-field' : 'text-danger' },
+    (r.money.in || r.money.out) && { label: r.money.net >= 0 ? 'Money ahead' : 'Money behind', value: naira(Math.abs(r.money.net), true), note: `in ${naira(r.money.in, true)}, out ${naira(r.money.out, true)}`, tone: r.money.net >= 0 ? 'text-leaf' : 'text-danger' },
     r.rainMm != null && { label: 'Rain', value: `${Math.round(r.rainMm)} mm`, note: 'over the 7 days' },
     r.animals.length > 0 && { label: 'Animals lost', value: r.losses ? String(r.losses) : 'None', note: r.sold ? `${r.sold} sold` : '', tone: r.losses ? 'text-danger' : undefined },
   ].filter(Boolean) as { label: string; value: string; note: string; tone?: string }[];

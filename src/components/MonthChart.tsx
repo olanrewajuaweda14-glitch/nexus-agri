@@ -83,7 +83,7 @@ export function MonthChart({ months, title = 'Money in and out by month' }: { mo
                 <p className="font-medium text-ink">{monthLong(a.month)}</p>
                 <p className="num mt-0.5 flex items-center gap-1.5 text-ink-2"><span className="h-2 w-2 rounded-sm bg-chart-in" aria-hidden />In <span className="ml-auto text-ink">{naira(a.in)}</span></p>
                 <p className="num flex items-center gap-1.5 text-ink-2"><span className="h-2 w-2 rounded-sm bg-chart-out" aria-hidden />Out <span className="ml-auto text-ink">{naira(a.out)}</span></p>
-                <p className={`num mt-0.5 border-t border-line-2 pt-0.5 ${a.net < 0 ? 'text-danger' : 'text-field'}`}>{a.net >= 0 ? 'Ahead ' : 'Behind '}{naira(Math.abs(a.net))}</p>
+                <p className={`num mt-0.5 border-t border-line-2 pt-0.5 ${a.net < 0 ? 'text-danger' : 'text-leaf'}`}>{a.net >= 0 ? 'Ahead ' : 'Behind '}{naira(Math.abs(a.net))}</p>
               </div>
             )}
           </div>

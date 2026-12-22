@@ -68,7 +68,7 @@ export function StoreView({ farm, budget, market }: { farm: Farm; budget: Budget
       <header className="space-y-2">
         <h1 className="text-title leading-tight ">
           {r.decision === 'store' ? (
-            <>Storing could earn <span className="num font-medium text-field"><CountUp value={r.gain} format={(n) => naira(n, true)} /></span> more</>
+            <>Storing could earn <span className="num font-medium text-leaf"><CountUp value={r.gain} format={(n) => naira(n, true)} /></span> more</>
           ) : r.decision === 'sell' ? (
             <>Sell now — storing loses <span className="num font-medium text-danger"><CountUp value={-r.gain} format={(n) => naira(n, true)} /></span></>
           ) : (
@@ -85,7 +85,7 @@ export function StoreView({ farm, budget, market }: { farm: Farm; budget: Budget
       <div className="card space-y-4 p-4" role="img" aria-label={`Sell now ${naira(r.sellNow)}; store ${v.months} months ${naira(r.storeNet)}`}>
         {[
           { label: 'Sell now', value: r.sellNow, color: 'bg-ink-3', note: `${v.tonnes} t × ${naira(v.priceNow, true)}/t` },
-          { label: `Store ${v.months} month${v.months === 1 ? '' : 's'}, then sell`, value: r.storeNet, color: r.decision === 'sell' ? 'bg-danger' : 'bg-field', note: `${r.tonnesLeft.toFixed(2)} t left × ${naira(v.priceLater, true)}/t, minus costs` },
+          { label: `Store ${v.months} month${v.months === 1 ? '' : 's'}, then sell`, value: r.storeNet, color: r.decision === 'sell' ? 'bg-danger' : 'bg-leaf', note: `${r.tonnesLeft.toFixed(2)} t left × ${naira(v.priceLater, true)}/t, minus costs` },
         ].map((row, i) => (
           <div key={row.label}>
             <div className="flex items-baseline justify-between gap-3">
@@ -148,7 +148,7 @@ export function StoreView({ farm, budget, market }: { farm: Farm; budget: Budget
                   role="radio"
                   aria-checked={v.method === m.id}
                   onClick={() => set({ method: m.id })}
-                  className={`press rounded-xl border px-3 py-2.5 text-left ${v.method === m.id ? 'border-field bg-field-tint' : 'border-line bg-paper hover:border-ink-3'}`}
+                  className={`press rounded-xl border px-3 py-2.5 text-left ${v.method === m.id ? 'border-indigo bg-indigo-tint' : 'border-line bg-paper hover:border-ink-3'}`}
                 >
                   <span className="block font-medium">{m.label}</span>
                   <span className="text-caption text-ink-3">about {(m.lossPerMonth * 100).toFixed(1)}% lost per month</span>

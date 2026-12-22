@@ -25,8 +25,9 @@ describe('design tokens', () => {
     const body: [string, string][] = [
       [COLOR.ink, COLOR.paper], [COLOR.ink2, COLOR.paper], [COLOR.ink3, COLOR.paper],
       [COLOR.ink, COLOR.panel], [COLOR.ink2, COLOR.panel], [COLOR.ink3, COLOR.panel],
-      [COLOR.paper, COLOR.field], [COLOR.field, COLOR.paper], [COLOR.field, COLOR.fieldTint],
-      [COLOR.biro, COLOR.paper], [COLOR.biro, COLOR.biroTint],
+      [COLOR.paper, COLOR.indigo], [COLOR.indigo, COLOR.paper], [COLOR.indigo, COLOR.indigoTint], [COLOR.indigo, COLOR.panel],
+      [COLOR.paper, COLOR.indigoDeep], [COLOR.onIndigo2, COLOR.indigoDeep], [COLOR.gold, COLOR.indigoDeep], [COLOR.indigoDeep, COLOR.gold],
+      [COLOR.ink, COLOR.gold], [COLOR.leaf, COLOR.paper], [COLOR.leaf, COLOR.leafTint], [COLOR.warning, COLOR.paper],
       [COLOR.warning, COLOR.warningTint], [COLOR.danger, COLOR.dangerTint], [COLOR.danger, COLOR.paper],
       [COLOR.water, COLOR.waterTint], [COLOR.water, COLOR.paper], [COLOR.soil, COLOR.paper],
     ];
@@ -34,6 +35,28 @@ describe('design tokens', () => {
     // Control borders only need 3:1 against what they sit on.
     expect(contrast(COLOR.control, COLOR.paper)).toBeGreaterThanOrEqual(3);
     expect(contrast(COLOR.control, COLOR.panel)).toBeGreaterThanOrEqual(3);
+  });
+
+  it('gold is never text on a light surface (design.md, Colour)', () => {
+    expect(contrast(COLOR.gold, COLOR.paper)).toBeLessThan(3);
+    const offenders: string[] = [];
+    const walk = (dir: string) => {
+      for (const f of readdirSync(dir)) {
+        const p = join(dir, f);
+        if (statSync(p).isDirectory()) walk(p);
+        else if (/\.tsx$/.test(f)) {
+          // A gold text class is allowed only on a dark surface: the band, indigo-deep or ink,
+          // set on the same line or on the element just around it.
+          const lines = readFileSync(p, 'utf8').split('\n');
+          lines.forEach((line, i) => {
+            const near = lines.slice(Math.max(0, i - 2), i + 1).join(' ');
+            if (/\btext-gold\b/.test(line) && !/(\bband\b|<Band|DayNumeral|bg-ink\b|bg-indigo-deep|text-numeral)/.test(near)) offenders.push(`${p}: ${line.trim().slice(0, 80)}`);
+          });
+        }
+      }
+    };
+    walk(join(__dirname, '../src'));
+    expect(offenders).toEqual([]);
   });
 
   it('components use tokens, never raw hex colours', () => {

@@ -43,7 +43,7 @@ export function DryCheck() {
               role="radio"
               aria-checked={result === k}
               onClick={() => setResult(k)}
-              className={`press flex items-center gap-2 rounded-xl border px-3 py-2.5 text-left text-label ${result === k ? (k === 'wet' ? 'border-danger bg-danger-tint' : 'border-field bg-field-tint') : 'border-line bg-paper hover:border-ink-3'}`}
+              className={`press flex items-center gap-2 rounded-xl border px-3 py-2.5 text-left text-label ${result === k ? (k === 'wet' ? 'border-danger bg-danger-tint' : 'border-leaf bg-leaf-tint') : 'border-line bg-paper hover:border-ink-3'}`}
             >
               {result === k ? <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden /> : <Circle className="h-4 w-4 shrink-0 text-ink-3" aria-hidden />}
               {label}
@@ -57,7 +57,7 @@ export function DryCheck() {
         </p>
       )}
       {result === 'dry' && (
-        <p role="status" className="rounded-lg bg-field-tint px-3 py-2 text-label">
+        <p role="status" className="rounded-lg bg-leaf-tint px-3 py-2 text-label">
           <b>Dry enough to store.</b> Pick out mouldy, broken and insect-damaged grain first — one bad batch spreads. Bag it in clean bags on pallets, off the floor and away from the walls.
         </p>
       )}
