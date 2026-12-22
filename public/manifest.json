@@ -1,7 +1,7 @@
 {
-  "name": "Nexus Agri",
-  "short_name": "Nexus Agri",
-  "description": "What your farm needs this week: crop jobs timed by the forecast, animal health, the store, and the farm's book of money, savings and debts.",
+  "name": "Last Price",
+  "short_name": "Last Price",
+  "description": "The lowest price that covers your batch of broilers, and whether another week of feed would pay.",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#f2f3f6",

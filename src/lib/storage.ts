@@ -1,50 +1,26 @@
-/** localStorage with graceful failure (private mode, full quota, blocked storage). */
+import { EMPTY, FIELDS, type Batch } from './batch';
 
-export function load<T>(key: string, fallback: T): T {
+/** Nexus Agri kept its records under `na:` keys on this same address. They are left alone. */
+export const KEY = 'last-price:batch';
+
+/** Reads the saved batch. Anything that isn't a sensible number becomes blank. */
+export function loadBatch(): Batch {
   try {
-    const raw = localStorage.getItem(key);
-    return raw == null ? fallback : (JSON.parse(raw) as T);
+    const raw: unknown = JSON.parse(localStorage.getItem(KEY) ?? 'null');
+    if (!raw || typeof raw !== 'object') return EMPTY;
+    const saved = raw as Record<string, unknown>;
+    return Object.fromEntries(FIELDS.map((f) => [f, typeof saved[f] === 'number' && Number.isFinite(saved[f]) && saved[f] >= 0 ? saved[f] : null])) as Batch;
   } catch {
-    return fallback;
+    return EMPTY;
   }
 }
 
-export function save(key: string, value: unknown) {
+/** Returns false when the phone refused to save (private mode, full storage). */
+export function saveBatch(b: Batch): boolean {
   try {
-    localStorage.setItem(key, JSON.stringify(value));
+    localStorage.setItem(KEY, JSON.stringify(b));
+    return true;
   } catch {
-    /* storage unavailable — the app still works for this session */
+    return false;
   }
 }
-
-export function remove(key: string) {
-  try {
-    localStorage.removeItem(key);
-  } catch {
-    /* ignore */
-  }
-}
-
-/** Removes every stored key that starts with one of the prefixes. */
-export function removeByPrefix(...prefixes: string[]) {
-  try {
-    const doomed: string[] = [];
-    for (let i = 0; i < localStorage.length; i++) {
-      const k = localStorage.key(i);
-      if (k && prefixes.some((p) => k.startsWith(p))) doomed.push(k);
-    }
-    doomed.forEach((k) => localStorage.removeItem(k));
-  } catch {
-    /* ignore */
-  }
-}
-
-export const KEYS = {
-  farms: 'na:farms',
-  active: 'na:active',
-  done: 'na:done',
-  budget: (farmId: string) => `na:budget:${farmId}`,
-  cache: (kind: string, lat: number, lng: number) => `na:cache:${kind}:${lat.toFixed(3)},${lng.toFixed(3)}`,
-  chat: (farmId: string) => `na:chat:${farmId}`,
-  lang: 'na:lang',
-};
